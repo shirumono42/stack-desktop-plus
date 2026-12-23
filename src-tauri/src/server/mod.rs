@@ -14,10 +14,12 @@
 //! turns LAN access on. Those three endpoints sit behind [`auth::guard`], which
 //! is *always* armed once the bind address leaves loopback — see `auth.rs`.
 
+mod audio_preview;
 mod auth;
 mod info;
 mod ipc;
 mod routes;
+pub mod tailscale;
 
 pub use info::{access_info, lan_ip};
 
@@ -53,6 +55,9 @@ pub struct WebConfig {
     pub enabled: bool,
     pub lan: bool,
     pub port: u16,
+    /// Tailscale access is on (see `tailscale.rs`). Does not change the bind
+    /// address; it only arms the token, since Serve proxies via loopback.
+    pub tailscale: bool,
 }
 
 impl WebConfig {
@@ -61,7 +66,13 @@ impl WebConfig {
             enabled: s.web_access_enabled,
             lan: s.web_access_lan,
             port: s.web_access_port,
+            tailscale: s.web_access_tailscale,
         }
+    }
+
+    /// Token auth is required whenever anything but this computer can reach us.
+    fn token_required(&self) -> bool {
+        self.lan || self.tailscale
     }
 
     fn addr(&self) -> SocketAddr {
@@ -162,7 +173,7 @@ pub fn apply(app: AppHandle, cfg: WebConfig) {
         auth: auth::Auth {
             token: auth::token(),
             // Loopback stays friction-free; anything wider demands the token.
-            required: cfg.lan,
+            required: cfg.token_required(),
         },
     };
 

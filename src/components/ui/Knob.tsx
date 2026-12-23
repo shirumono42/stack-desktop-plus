@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import { t } from '../../i18n';
 
 interface KnobProps {
   /** Normalized 0..1 value the knob displays. */
@@ -124,7 +125,7 @@ export function Knob({
         aria-valuemin={0}
         aria-valuemax={1}
         aria-valuenow={v}
-        aria-label={label ?? 'knob'}
+        aria-label={label ?? t('knob')}
       >
         <circle
           cx={cx}

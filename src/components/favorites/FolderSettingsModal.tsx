@@ -5,6 +5,7 @@ import { FolderColorPicker } from './FolderColorPicker';
 import { CloseCircle, Trash } from '../ui/icons';
 import { DEFAULT_FOLDER_COLOR } from '../../utils/colorUtils';
 import { useRenameStack, useSetStackColor, useDeleteStack } from '../../hooks/useStacks';
+import { t } from '../../i18n';
 
 interface FolderSettingsModalProps {
   stack: Stack;
@@ -39,19 +40,19 @@ export function FolderSettingsModal({ stack, onClose, onDeleted }: FolderSetting
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
-      aria-label="Folder settings"
+      aria-label={t('Folder settings')}
     >
       <div
         className="w-[min(420px,94vw)] overflow-hidden rounded-lg border border-gray-700 bg-stack-black shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-gray-700/70 px-4 py-3">
-          <h2 className="text-sm font-semibold text-stack-white">Folder settings</h2>
+          <h2 className="text-sm font-semibold text-stack-white">{t('Folder settings')}</h2>
           <button
             onClick={onClose}
             className="rounded p-1 text-gray-400 hover:bg-gray-800 hover:text-stack-white"
-            aria-label="Close"
-            title="Close (Esc)"
+            aria-label={t('Close')}
+            title={t('Close (Esc)')}
           >
             <CloseCircle size={18} color="currentColor" variant="Linear" />
           </button>
@@ -63,7 +64,7 @@ export function FolderSettingsModal({ stack, onClose, onDeleted }: FolderSetting
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] uppercase tracking-widest text-gray-500">Name</label>
+            <label className="text-[10px] uppercase tracking-widest text-gray-500">{t('Name')}</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -74,7 +75,7 @@ export function FolderSettingsModal({ stack, onClose, onDeleted }: FolderSetting
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] uppercase tracking-widest text-gray-500">Color</label>
+            <label className="text-[10px] uppercase tracking-widest text-gray-500">{t('Color')}</label>
             <FolderColorPicker color={color} onChange={setColor} />
           </div>
 
@@ -88,13 +89,13 @@ export function FolderSettingsModal({ stack, onClose, onDeleted }: FolderSetting
               className="flex items-center gap-1.5 rounded-md border border-red-500/40 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/10"
             >
               <Trash size={14} color="currentColor" variant="Linear" />
-              Delete folder
+              {t('Delete folder')}
             </button>
             <button
               onClick={commit}
               className="rounded-md bg-stack-fire px-4 py-1.5 text-xs font-semibold text-stack-black hover:bg-stack-fire/90"
             >
-              Save
+              {t('Save')}
             </button>
           </div>
         </div>

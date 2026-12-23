@@ -3,6 +3,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { Button } from '../ui/Button';
 import { FolderAdd, Trash } from '../ui/icons';
 import { loadCustomPluginPaths, saveCustomPluginPaths } from '../../utils/pluginPaths';
+import { t } from '../../i18n';
 
 /**
  * Extra plugin folders beyond the standard system locations (which are always
@@ -20,7 +21,7 @@ export function PluginFolderSettings() {
     const selected = await open({
       directory: true,
       multiple: true,
-      title: 'Add Plugin Folders',
+      title: t('Add Plugin Folders'),
     });
     if (!selected) return;
     const folders = Array.isArray(selected) ? selected : [selected];
@@ -32,8 +33,7 @@ export function PluginFolderSettings() {
     <div className="flex flex-col gap-2 px-3 py-2">
       {paths.length === 0 ? (
         <div className="rounded-md border border-dashed border-gray-700 p-4 text-center text-xs text-gray-500">
-          Standard system plugin folders are scanned automatically. Add a folder only if you
-          keep plugins somewhere unusual.
+          {t('Standard system plugin folders are scanned automatically. Add a folder only if you keep plugins somewhere unusual.')}
         </div>
       ) : (
         paths.map((path) => (
@@ -49,7 +49,7 @@ export function PluginFolderSettings() {
               className="flex shrink-0 items-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-xs text-gray-400 transition-colors hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300"
             >
               <Trash size={14} color="currentColor" variant="Linear" />
-              Remove
+              {t('Remove')}
             </button>
           </div>
         ))
@@ -61,7 +61,7 @@ export function PluginFolderSettings() {
           icon={<FolderAdd size={14} color="currentColor" variant="Linear" />}
           onClick={addFolder}
         >
-          Add Plugin Folder
+          {t('Add Plugin Folder')}
         </Button>
       </div>
     </div>

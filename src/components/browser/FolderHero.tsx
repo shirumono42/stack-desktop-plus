@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '../../i18n';
 import { usePacks } from '../../hooks/usePacks';
 import { libraryService } from '../../services/libraryService';
 import { useFilterStore } from '../../stores/filterStore';
@@ -27,7 +28,7 @@ export function FolderHero({ pathPrefix, totalCount }: Props) {
   const folderName =
     pack?.name ??
     pathPrefix.split(/[/\\]/).filter(Boolean).slice(-1)[0] ??
-    'Folder';
+    t('Folder');
   const [open, setOpen] = useState(false);
 
   // Find the matching watched-folder root so the breadcrumb stops climbing
@@ -55,8 +56,8 @@ export function FolderHero({ pathPrefix, totalCount }: Props) {
         type="button"
         onClick={() => setOpen(true)}
         className="group relative shrink-0 overflow-hidden rounded-lg border border-transparent transition-colors hover:border-stack-fire focus:outline-none focus:ring-2 focus:ring-stack-fire [transform:translateZ(0)]"
-        title="Edit cover — paste, upload, or fetch from URL"
-        aria-label="Edit folder cover"
+        title={t('Edit cover — paste, upload, or fetch from URL')}
+        aria-label={t('Edit folder cover')}
       >
         <PackCover packRoot={pathPrefix} packName={folderName} size={72} />
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[inherit] bg-black/25 opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100">
@@ -67,10 +68,10 @@ export function FolderHero({ pathPrefix, totalCount }: Props) {
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <nav
           className="flex min-w-0 flex-wrap items-center gap-x-1 text-[11px] uppercase tracking-widest text-gray-500"
-          aria-label="Folder breadcrumb"
+          aria-label={t('Folder breadcrumb')}
         >
           {crumbs.length <= 1 ? (
-            <span className="text-gray-500">Folder</span>
+            <span className="text-gray-500">{t('Folder')}</span>
           ) : (
             crumbs.map((c, i) => {
               const isLast = i === crumbs.length - 1;
@@ -104,13 +105,13 @@ export function FolderHero({ pathPrefix, totalCount }: Props) {
       </div>
 
       <div className="ml-auto flex shrink-0 gap-6 text-right">
-        <Stat label="samples" value={formatCount(totalCount)} />
+        <Stat label={t('samples')} value={formatCount(totalCount)} />
         <Stat
-          label="files"
+          label={t('files')}
           value={info ? formatCount(Number(info.fileCount)) : '—'}
         />
         <Stat
-          label="size"
+          label={t('size')}
           value={info ? formatFileSize(Number(info.totalSizeBytes)) : '—'}
         />
       </div>

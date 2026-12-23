@@ -22,6 +22,33 @@ import { audioEngine } from "../../services/audioEngine";
 import { assetService } from "../../services/assetService";
 import { dragService } from "../../services/dragService";
 import { useStackDropZoneStore } from "../../stores/stackDropZoneStore";
+import { t } from "../../i18n";
+import type { AssetType } from "../../types";
+
+const TYPE_LABELS: Record<AssetType, string> = {
+  sample: t("sample"),
+  midi: t("midi"),
+  preset: t("preset"),
+  project: t("project"),
+};
+
+/**
+ * Web audio errors arrive as English text, from `webAudio.ts` or from the
+ * host's media route, and are translated where they are shown.
+ */
+const PREVIEW_ERRORS: Record<string, string> = {
+  "Web access expired. Reopen your Stack access link.": t("Web access expired. Reopen your Stack access link."),
+  "Could not load the Data Saver audio preview.": t("Could not load the Data Saver audio preview."),
+  "The Stack host did not return a Data Saver preview.": t("The Stack host did not return a Data Saver preview."),
+  "Could not reach the Stack host for Data Saver audio.": t("Could not reach the Stack host for Data Saver audio."),
+  "The audio sample was not found.": t("The audio sample was not found."),
+  "Data Saver does not support this audio format.": t("Data Saver does not support this audio format."),
+  "Data Saver needs FFmpeg on the Stack host.": t("Data Saver needs FFmpeg on the Stack host."),
+  "Data Saver is busy. Try again shortly.": t("Data Saver is busy. Try again shortly."),
+  "The audio sample changed. Try playing it again.": t("The audio sample changed. Try playing it again."),
+  "FFmpeg could not create a Data Saver preview for this sample.": t("FFmpeg could not create a Data Saver preview for this sample."),
+  "The Data Saver preview cache is unavailable.": t("The Data Saver preview cache is unavailable."),
+};
 
 /**
  * The progress line is the only thing in the bar that depends on playback
@@ -41,7 +68,7 @@ function PlayerProgress() {
 }
 
 export function PlayerBar() {
-  usePlayer();
+  const previewError = usePlayer();
 
   const currentAsset = usePlayerStore((s) => s.currentAsset);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
@@ -274,13 +301,13 @@ export function PlayerBar() {
   const typeLabel = currentAsset
     ? currentAsset.instrument
       ? `${currentAsset.instrument}${currentAsset.subtype ? ` · ${currentAsset.subtype}` : ""}`
-      : currentAsset.type
+      : TYPE_LABELS[currentAsset.type]
     : null;
   const displayName = currentAsset
     ? currentAsset.type === "preset"
       ? currentAsset.filename.replace(/\.[^.]+$/, "")
       : currentAsset.filename
-    : "Nothing playing";
+    : t("Nothing playing");
 
   const keyText = currentAsset?.keyNote
     ? formatKey(currentAsset.keyNote, currentAsset.keyScale)
@@ -290,7 +317,7 @@ export function PlayerBar() {
 
   // Show different text when in editor mode
   const playerDisplayName =
-    editorOpen && currentAsset ? `${displayName} (editing)` : displayName;
+    editorOpen && currentAsset ? t("{name} (editing)", { name: displayName }) : displayName;
 
   return (
     <div className="relative flex h-16 shrink-0 items-center gap-3 border-t border-gray-700 bg-gray-900 px-3 md:gap-4 md:px-4">
@@ -301,11 +328,17 @@ export function PlayerBar() {
         <div
           onMouseDown={onMouseDown}
           className="absolute left-0 right-0 top-0 z-10 hidden h-1.5 -translate-y-1/2 cursor-row-resize transition-colors hover:bg-stack-fire/40 active:bg-stack-fire/60 md:block"
-          title="Drag up to open Editor"
+          title={t("Drag up to open Editor")}
         />
       )}
 
       <PlayerProgress />
+      {previewError && (
+        <div role="alert" className="absolute inset-x-2 bottom-full z-10 mb-1 rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-xs text-stack-white shadow-md md:left-auto md:max-w-md">
+          {PREVIEW_ERRORS[previewError] ?? previewError}{" "}
+          {t("You can switch to Original in Settings → Web audio.")}
+        </div>
+      )}
 
       {/* ── LEFT: Prev / Play / Next ──
           On a phone the transport moves to the right of the metadata
@@ -319,7 +352,7 @@ export function PlayerBar() {
             onClick={handlePlayPrev}
             disabled={disabled || !hasPrev}
             className="hidden h-8 w-8 items-center justify-center rounded text-gray-400 transition-colors hover:text-stack-white disabled:cursor-not-allowed disabled:opacity-25 md:flex"
-            aria-label="Previous"
+            aria-label={t("Previous")}
           >
             <Previous size={16} color="currentColor" variant="Linear" />
           </button>
@@ -332,7 +365,7 @@ export function PlayerBar() {
                 ? "bg-stack-fire/15 text-stack-fire md:bg-transparent"
                 : "bg-gray-800 text-gray-300 hover:text-stack-white md:bg-transparent md:text-gray-400"
             }`}
-            aria-label={isPlaying ? "Stop" : "Play"}
+            aria-label={isPlaying ? t("Stop") : t("Play")}
           >
             {isPlaying ? (
               <Stop size={16} variant="Linear" color="currentColor" />
@@ -345,7 +378,7 @@ export function PlayerBar() {
             onClick={handlePlayNext}
             disabled={disabled || !hasNext}
             className="hidden h-8 w-8 items-center justify-center rounded text-gray-400 transition-colors hover:text-stack-white disabled:cursor-not-allowed disabled:opacity-25 md:flex"
-            aria-label="Next"
+            aria-label={t("Next")}
           >
             <Next size={16} color="currentColor" variant="Linear" />
           </button>
@@ -362,9 +395,9 @@ export function PlayerBar() {
                 ? "bg-stack-fire/15 text-stack-fire"
                 : "text-gray-400 hover:text-stack-white"
             }`}
-            aria-label={loopOn ? "Loop on" : "Loop off"}
+            aria-label={loopOn ? t("Loop on") : t("Loop off")}
             aria-pressed={loopOn}
-            title={loopOn ? "Looping — click to play once" : "Loop the sample"}
+            title={loopOn ? t("Looping — click to play once") : t("Loop the sample")}
           >
             {loopOn ? (
               <RepeateOne size={16} color="currentColor" variant="Bulk" />
@@ -379,11 +412,11 @@ export function PlayerBar() {
             }}
             disabled={!canEdit}
             className={`ml-1 hidden h-8 items-center gap-1.5 rounded px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed md:flex ${editorOpen ? "bg-stack-fire/15 text-stack-fire" : canEdit ? "text-gray-300 hover:bg-gray-800 hover:text-stack-white" : "text-gray-600"}`}
-            aria-label="Edit sample"
+            aria-label={t("Edit sample")}
             title={
               canEdit
-                ? "Open sample editor"
-                : "Select a sample to enable the editor"
+                ? t("Open sample editor")
+                : t("Select a sample to enable the editor")
             }
           >
             <Edit2
@@ -391,7 +424,7 @@ export function PlayerBar() {
               color="currentColor"
               variant={editorOpen ? "Bulk" : "Linear"}
             />
-            Edit
+            {t("Edit")}
           </button>
         </div>
       )}
@@ -414,7 +447,7 @@ export function PlayerBar() {
             .startFileDrag([currentAsset.path], { packRoot })
             .catch((err) => console.error("drag-out failed", err));
         }}
-        title={currentAsset ? "Drag to your DAW" : undefined}
+        title={currentAsset ? t("Drag to your DAW") : undefined}
         className={`order-1 flex min-w-0 flex-1 items-center gap-3 rounded-md md:order-none lg:max-w-[22rem] ${
           currentAsset ? "cursor-grab active:cursor-grabbing" : ""
         }`}
@@ -434,7 +467,7 @@ export function PlayerBar() {
           <span className="flex min-w-0 items-center gap-1.5 truncate text-xs leading-tight text-gray-500">
             {typeLabel && (
               <span className="truncate capitalize">
-                {editorOpen ? "Sample Editor" : typeLabel}
+                {editorOpen ? t("Sample Editor") : typeLabel}
               </span>
             )}
             {/* The stacked Key/BPM readout below is too wide for a phone, so
@@ -470,7 +503,7 @@ export function PlayerBar() {
           {/* Key */}
           <div className="flex flex-col items-center px-4 border-r border-gray-700">
             <span className="text-[10px] uppercase tracking-widest text-gray-500 leading-none mb-1">
-              Key
+              {t("Key")}
             </span>
             <span className="mono text-sm font-medium text-stack-white leading-none">
               {currentAsset.keyNote ? (
@@ -504,13 +537,13 @@ export function PlayerBar() {
         <button
           onClick={handleCopy}
           disabled={disabled}
-          title={copied ? "Copied!" : "Copy file path"}
+          title={copied ? t("Copied!") : t("Copy file path")}
           className={`flex h-8 w-8 items-center justify-center rounded transition-colors disabled:opacity-30 ${
             copied
               ? "text-stack-fire"
               : "text-gray-400 hover:text-stack-white hover:bg-gray-700"
           }`}
-          aria-label="Copy file path"
+          aria-label={t("Copy file path")}
         >
           {copied ? (
             <CopySuccess size={16} color="currentColor" variant="Bold" />

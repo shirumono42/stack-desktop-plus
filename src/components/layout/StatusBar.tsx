@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useLibraryStore } from '../../stores/libraryStore';
 import { libraryService } from '../../services/libraryService';
 import { CloseCircle } from '../ui/icons';
+import { t, tNode } from '../../i18n';
 
 export function StatusBar() {
   const progress = useLibraryStore((s) => s.scanProgress);
@@ -70,24 +71,24 @@ export function StatusBar() {
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-stack-fire" />
             </span>
             <span className="text-stack-white">
-              Indexing{' '}
-              <span className="tabular-nums">
-                {progress.indexed.toLocaleString()}
-              </span>
-              <span className="text-stack-white/80"> / </span>
-              <span className="tabular-nums">{progress.total.toLocaleString()}</span>
-              <span className="text-stack-white/80"> files</span>
+              {tNode('Indexing {indexed}{slash}{total} {files}', {
+                indexed: <span className="tabular-nums">{progress.indexed.toLocaleString()}</span>,
+                slash: <span className="text-stack-white/80"> / </span>,
+                total: <span className="tabular-nums">{progress.total.toLocaleString()}</span>,
+                files: <span className="text-stack-white/80">{t('files')}</span>,
+              })}
               <span className="text-stack-white/80">{rateLabel}</span>
               <span className="text-stack-white/80">{etaLabel}</span>
             </span>
           </span>
         ) : isDone ? (
           <span className="text-gray-600">
-            Indexed{' '}
-            <span className="tabular-nums">{progress.total.toLocaleString()}</span> files
+            {tNode('Indexed {count} files', {
+              count: <span className="tabular-nums">{progress.total.toLocaleString()}</span>,
+            })}
           </span>
         ) : (
-          'Ready'
+          t('Ready')
         )}
       </div>
 
@@ -95,8 +96,8 @@ export function StatusBar() {
         <button
           onClick={() => libraryService.cancelScan()}
           className="relative z-10 ml-2 inline-flex h-4 w-4 items-center justify-center text-stack-white/85 transition-colors hover:text-stack-white"
-          aria-label="Cancel indexing"
-          title="Cancel indexing"
+          aria-label={t('Cancel indexing')}
+          title={t('Cancel indexing')}
         >
           <CloseCircle size={14} color="currentColor" variant="Linear" />
         </button>

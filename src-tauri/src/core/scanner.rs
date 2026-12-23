@@ -210,6 +210,6 @@ mod prune_tests {
         let _ = std::fs::remove_dir_all(&base);
 
         assert_eq!(files.len(), 1, "only the real sample should be collected: {files:?}");
-        assert!(files[0].path.to_string_lossy().contains("sounds/packs"));
+        assert_eq!(files[0].path, base.join("sounds").join("packs").join("Pack A").join("kick.wav"));
     }
 }

@@ -154,6 +154,7 @@ impl AppState {
                             serde_json::json!({
                                 "generation": last_ended,
                                 "editor": state.editor_owns,
+                                "seq": state.ended_seq,
                             }),
                         );
                     }
@@ -168,6 +169,7 @@ impl AppState {
                                 "durationSec": state.duration_sec,
                                 "playing": state.playing,
                                 "editor": state.editor_owns,
+                                "seq": state.transport_seq,
                             }),
                         );
                     }

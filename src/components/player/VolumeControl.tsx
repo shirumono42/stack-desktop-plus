@@ -5,6 +5,7 @@ import { settingsService } from '../../services/settingsService';
 import { VolumeHigh, VolumeLow, VolumeMute } from '../ui/icons';
 import { Slider } from '../ui/Slider';
 import type { Settings } from '../../types';
+import { t } from '../../i18n';
 
 export function VolumeControl() {
   const volume = usePlayerStore((s) => s.volume);
@@ -40,8 +41,8 @@ export function VolumeControl() {
       <button
         onClick={() => handleChange(volume === 0 ? 0.9 : 0)}
         className="flex h-8 w-8 items-center justify-center text-gray-400 transition-colors hover:text-stack-white"
-        aria-label="Toggle mute"
-        title={volume === 0 ? 'Unmute' : 'Mute'}
+        aria-label={t('Toggle mute')}
+        title={volume === 0 ? t('Unmute') : t('Mute')}
       >
         <Icon size={18} color="currentColor" variant="Linear" />
       </button>

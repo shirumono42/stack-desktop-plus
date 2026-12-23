@@ -91,6 +91,13 @@ pub enum Cmd {
     /// setting, not a property of the sample: arrowing to the next sound
     /// must keep looping, which is the whole point of the control.
     Loop(bool),
+    /// The browser transport's command numbered `seq` has now been applied.
+    ///
+    /// Queued straight after the command it follows, so it is applied in the
+    /// same order. Position and end reports carry it, which is how the
+    /// frontend tells a report about its latest request from one produced
+    /// before that request arrived.
+    Mark(u64),
 }
 
 /// What the audio thread tells everyone else, without anybody having to ask.
@@ -100,6 +107,12 @@ pub struct Shared {
     pub frame: AtomicU64,
     /// The generation of the voice that most recently ran to its end.
     pub ended: AtomicU64,
+    /// The last `Cmd::Mark` applied: the newest transport command whose
+    /// effect is visible in `playing` and `frame`.
+    pub transport_seq: AtomicU64,
+    /// `transport_seq` at the moment the voice in `ended` ran out. Stored
+    /// before `ended`, so whoever sees the new `ended` sees this with it.
+    pub ended_seq: AtomicU64,
     pub device_rate: AtomicU32,
     pub device_channels: AtomicU32,
     /// Bumped whenever the stream is rebuilt onto a device.
@@ -135,6 +148,8 @@ impl Shared {
             playing: AtomicBool::new(false),
             frame: AtomicU64::new(0),
             ended: AtomicU64::new(0),
+            transport_seq: AtomicU64::new(0),
+            ended_seq: AtomicU64::new(0),
             device_rate: AtomicU32::new(0),
             device_channels: AtomicU32::new(0),
             device_generation: AtomicU64::new(0),
@@ -258,15 +273,17 @@ impl Mixer {
                     }
                 }
                 let frames = samples.frames();
+                let start = start_frame.min(frames.saturating_sub(1));
                 self.active = Some(Voice {
                     samples,
-                    frame: start_frame.min(frames.saturating_sub(1)),
+                    frame: start,
                     generation,
                     age: 0,
                     closing: None,
                 });
                 self.paused = false;
                 self.shared.editor_owns.store(false, Ordering::Release);
+                self.shared.frame.store(start as u64, Ordering::Release);
                 self.shared.playing.store(true, Ordering::Release);
             }
             Cmd::Stop => {
@@ -354,7 +371,16 @@ impl Mixer {
                 self.shared.playing.store(true, Ordering::Release);
             }
             Cmd::EditorParams(params) => self.editor_params = params,
+            Cmd::Mark(seq) => self.shared.transport_seq.store(seq, Ordering::Release),
         }
+    }
+
+    /// A voice ran out: say which, and which transport command it was under.
+    fn note_ended(&self, generation: u64) {
+        let seq = self.shared.transport_seq.load(Ordering::Acquire);
+        self.shared.ended_seq.store(seq, Ordering::Release);
+        self.shared.ended.store(generation, Ordering::Release);
+        self.shared.playing.store(false, Ordering::Release);
     }
 
     fn drain(&mut self) {
@@ -390,10 +416,7 @@ impl Mixer {
                     self.looping,
                 );
                 if done {
-                    self.shared
-                        .ended
-                        .store(voice.generation, Ordering::Release);
-                    self.shared.playing.store(false, Ordering::Release);
+                    self.note_ended(voice.generation);
                     self.recycle(voice.samples);
                 } else {
                     self.shared.frame.store(voice.frame as u64, Ordering::Release);
@@ -417,8 +440,7 @@ impl Mixer {
                     &self.shared,
                 );
                 if done {
-                    self.shared.ended.store(voice.generation, Ordering::Release);
-                    self.shared.playing.store(false, Ordering::Release);
+                    self.note_ended(voice.generation);
                     self.recycle(voice.samples);
                 } else {
                     self.shared.frame.store(voice.pos as u64, Ordering::Release);
@@ -807,6 +829,37 @@ fn build(
 
     tracing::info!("audio: output {name} at {rate}Hz, {channels}ch, {sample_format:?}");
     Ok((stream, name))
+}
+
+/// A mixer the control side's tests can drive by hand, without a device.
+#[cfg(test)]
+pub(super) struct TestMixer {
+    mixer: Mixer,
+    _garbage: Receiver<Arc<Samples>>,
+}
+
+#[cfg(test)]
+impl TestMixer {
+    pub(super) fn new(shared: Arc<Shared>, cmd: Receiver<Cmd>, rate: u32) -> Self {
+        let (gc_tx, gc_rx) = crossbeam_channel::bounded::<Arc<Samples>>(64);
+        Self {
+            mixer: Mixer::new(shared, cmd, gc_tx, 2, rate),
+            _garbage: gc_rx,
+        }
+    }
+
+    /// Run roughly `blocks` callbacks; the loudest sample produced.
+    pub(super) fn drive(&mut self, blocks: usize) -> f32 {
+        let mut out = vec![0.0f32; 512 * 2];
+        let mut peak = 0.0f32;
+        for _ in 0..blocks {
+            self.mixer.fill(&mut out);
+            for sample in &out {
+                peak = peak.max(sample.abs());
+            }
+        }
+        peak
+    }
 }
 
 #[cfg(test)]

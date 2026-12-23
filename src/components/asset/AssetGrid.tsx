@@ -13,6 +13,11 @@ import { useSelectionStore } from '../../stores/selectionStore';
 import { audioEngine } from '../../services/audioEngine';
 import { settingsService } from '../../services/settingsService';
 import { ArrowLeft2, ArrowRight2 } from '../ui/icons';
+import {
+  computeAssetGridScrollTarget,
+  shouldRouteWindowArrowToGrid,
+} from './assetGridScroll';
+import { t } from '../../i18n';
 interface AssetGridProps {
   assets: Asset[];
   onOpenDetail?: (asset: Asset) => void;
@@ -161,7 +166,7 @@ export function AssetGrid({
     setScrollMargin((prev) => (prev === margin ? prev : margin));
   }, [scrollContainerRef]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     measureScrollMargin();
     window.addEventListener('resize', measureScrollMargin);
     // Interface scale changes the layout without necessarily resizing the
@@ -171,8 +176,12 @@ export function AssetGrid({
     const ro = el ? new ResizeObserver(() => measureScrollMargin()) : null;
     if (el && ro) {
       ro.observe(el);
-      // The content wrapper grows and shrinks with the hero and toolbar.
-      if (el.firstElementChild) ro.observe(el.firstElementChild);
+      // Observe every sibling inside the shared scroll container (hero,
+      // sticky toolbar/header, results header) so wrapping filter chips or
+      // hero changes always refresh scrollMargin.
+      for (const child of Array.from(el.children)) {
+        ro.observe(child);
+      }
     }
     return () => {
       window.removeEventListener('resize', measureScrollMargin);
@@ -241,8 +250,12 @@ export function AssetGrid({
     // sticky, and they pin as one. Counting both would double the inset.
     const outer = marked.filter((n) => !marked.some((o) => o !== n && o.contains(n)));
     // Two pinned siblings would overlap rather than stack, so the deepest one
-    // is the inset, not the sum.
-    return outer.reduce((m, n) => Math.max(m, n.offsetHeight), 0);
+    // is the inset, not the sum. Ceil the rect height so fractional DPI/zoom
+    // heights never underestimate the sticky overlay.
+    return outer.reduce((m, n) => {
+      const rectHeight = Math.ceil(n.getBoundingClientRect().height);
+      return Math.max(m, rectHeight || n.offsetHeight);
+    }, 0);
   }, [scrollContainerRef]);
 
   /**
@@ -317,38 +330,15 @@ export function AssetGrid({
   }, [cancelScrollAnim, scrollContainerRef]);
 
   /**
-   * Keep the selected row on screen — one page at a time, not one row at a
-   * time (keyboard / external selection only).
+   * Keep the selected row visible inside the scroll container without
+   * full-page jumps or edge ping-pong.
    *
-   * Three things have been wrong here in turn, and the third is why this
-   * looks the way it does now.
-   *
-   * It used to nudge the row just far enough to clear a guard band, so
-   * arrowing down walked the selection to the bottom edge and pinned it
-   * there with everything it was moving towards off screen. Then it ran
-   * inside a `requestAnimationFrame` whose cleanup cancelled it on every
-   * change — holding an arrow key changes the selection faster than once per
-   * frame, so each pending frame was cancelled by the next keypress and the
-   * scroll never ran at all while the key was held.
-   *
-   * Centring every row fixed both and is still wrong at speed: it depends on
-   * reading `getBoundingClientRect()` for a row the virtualizer may not have
-   * mounted yet, and it moves the list on every single press, so a fast run
-   * is a continuously sliding list that the eye cannot track. It lands the
-   * row in the middle but asks you to read a moving target.
-   *
-   * Now the list holds still while the selection travels down it, and when
-   * the selection reaches the bottom the view pages so that row becomes the
-   * first *visible* one. "Visible" is the word that was missing: the toolbar
-   * band is pinned over the top of this same scroll container, so a row
-   * scrolled to `scrollTop = rowTop` lands behind it, four rows above
-   * anything the user can see. Moving fast therefore ended with the playing
-   * sample off the top of the screen. `stickyInset()` is what makes the
-   * arithmetic agree with the picture. The geometry is pure arithmetic — rows are a fixed height, so
-   * the row's offset is known without touching the DOM. Nothing here depends
-   * on the row being mounted, on a rect being up to date, or on how fast the
-   * keys repeat, and running it twice for the same selection changes
-   * nothing. That is what makes it survive a held arrow key.
+   * Keyboard navigation scrolls synchronously to the minimal reveal target
+   * (row + bounded edge guard) so holding ArrowDown/ArrowUp advances
+   * monotonically with zero animation lag and never places the selected row
+   * inside the opposite edge's guard band. Pointer clicks wait out the
+   * double-click window before easing, and non-selection layout changes
+   * (e.g. editor open/resize) ease smoothly.
    */
   useLayoutEffect(() => {
     if (selectedIndex === null || selectedIndex < 0 || selectedIndex >= assets.length) return;
@@ -359,61 +349,55 @@ export function AssetGrid({
     if (viewHeight <= 0) return;
 
     const rowHeight = compactList ? COMPACT_ROW_HEIGHT : ROW_HEIGHT;
-    const rowTop = scrollMargin + selectedIndex * rowHeight;
-    const rowBottom = rowTop + rowHeight;
+    const liveScrollMargin =
+      scrollContainerRef?.current && listViewportRef.current
+        ? Math.max(
+            0,
+            Math.round(
+              listViewportRef.current.getBoundingClientRect().top -
+                scrollContainerRef.current.getBoundingClientRect().top +
+                scrollContainerRef.current.scrollTop,
+            ),
+          )
+        : scrollMargin;
+    if (liveScrollMargin !== scrollMargin) {
+      setScrollMargin(liveScrollMargin);
+    }
+
     // Where the view is *going*, if it is already on its way somewhere.
     const scrollPos = scrollAnimRef.current?.to ?? scrollEl.scrollTop;
-    // What the user can actually see: the container minus whatever is pinned
-    // over the top of it.
     const inset = stickyInset();
-    const viewTop = scrollPos + inset;
-    const viewBottom = scrollPos + viewHeight;
-
-    // A row the user just pointed at is under their cursor by definition, so
-    // it only gets scrolled if it is genuinely off screen — never for being
-    // close to an edge, which would pull it out from under them. There is no
-    // dead window where nothing scrolls: a row that is fully outside the
-    // view always moves, however recent the click.
     const fromPointer = performance.now() - lastPointerSelectRef.current < 400;
     const selectionChanged = selectedIndex !== prevSelectedIndexRef.current;
     prevSelectedIndexRef.current = selectedIndex;
 
-    // One row of air at each edge, so the selection never sits flush against
-    // the edge waiting to disappear and the next press has somewhere to go.
-    const guard = rowHeight;
+    const target = computeAssetGridScrollTarget({
+      selectedIndex,
+      rowHeight,
+      scrollMargin: liveScrollMargin,
+      scrollPos,
+      viewHeight,
+      scrollHeight: scrollEl.scrollHeight,
+      stickyInset: inset,
+      fromPointer,
+      selectionChanged,
+    });
 
-    /**
-     * A page jump is right for exactly one caller.
-     *
-     * Arrowing is a sustained movement in one direction: the list holding
-     * still and then paging is what lets the eye keep up. Nothing else here
-     * is that. Clicking the last visible row should bring the next few into
-     * reach, not throw the row you are pointing at to the top of the screen;
-     * and the editor opening — which takes 280px off the bottom of the view
-     * without the selection changing at all — should give back just enough
-     * room to see the row again. Both of those move the list by a row or
-     * two. Paging on them is what "the scroll tricks me" was.
-     */
-    const page = selectionChanged && !fromPointer;
-
-    const move = (to: number) => {
-      // A click is not finished until the double-click window has passed.
-      if (fromPointer && selectionChanged) {
+    if (target !== null) {
+      if (selectionChanged && !fromPointer) {
+        // Keyboard selection: reveal immediately on the same frame so rapid
+        // ArrowDown/ArrowUp stays locked to the visible viewport.
+        cancelScrollAnim();
+        scrollEl.scrollTop = target;
+      } else if (fromPointer && selectionChanged) {
+        // A click is not finished until the double-click window has passed.
         pointerScrollTimerRef.current = window.setTimeout(() => {
           pointerScrollTimerRef.current = null;
-          animateScrollTo(scrollEl, to);
+          animateScrollTo(scrollEl, target);
         }, POINTER_SCROLL_DELAY_MS);
-        return;
+      } else {
+        animateScrollTo(scrollEl, target);
       }
-      animateScrollTo(scrollEl, to);
-    };
-
-    if (rowBottom + guard > viewBottom) {
-      // Below the fold, or within a row of it.
-      move(page ? rowTop - inset : rowBottom + guard - viewHeight);
-    } else if (rowTop - guard < viewTop) {
-      // Above the fold, or within a row of it.
-      move(page ? rowBottom - viewHeight : rowTop - guard - inset);
     }
 
     return () => {
@@ -430,6 +414,7 @@ export function AssetGrid({
     editorHeight,
     editorAssetId,
     animateScrollTo,
+    cancelScrollAnim,
     stickyInset,
   ]);
 
@@ -525,10 +510,18 @@ export function AssetGrid({
     [assets, toggleId, selectRange, clearSelection, selectedIds.size],
   );
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
+  const stepSelectionByArrow = useCallback(
+    (direction: 1 | -1) => {
+      if (assets.length === 0) return;
+
+      // Keep focus on the list container itself rather than a button inside a
+      // virtualized row, otherwise scrolling past overscan unmounts that row
+      // and drops document.activeElement to body.
+      if (listViewportRef.current && document.activeElement !== listViewportRef.current) {
+        listViewportRef.current.focus({ preventScroll: true });
+      }
+
+      if (direction === 1) {
         // Read from ref to avoid stale closure when keys repeat faster than renders
         const current = selectedIndexRef.current ?? -1;
         const next = current + 1;
@@ -547,9 +540,7 @@ export function AssetGrid({
           playAsset(asset);
           audioEngine.prefetchAround(assets, next);
         }
-
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
+      } else {
         const current = selectedIndexRef.current ?? 0;
         const next = current - 1;
 
@@ -567,7 +558,37 @@ export function AssetGrid({
           playAsset(asset);
           audioEngine.prefetchAround(assets, next);
         }
+      }
+    },
+    [assets, page, totalPages, onPageChange, playAsset, editorAssetId, openEditor, setSelectedIndexSync]
+  );
 
+  // Route window-level ArrowDown/ArrowUp to the active grid when focus is
+  // outside the grid (e.g. on body after a modal closes or initial load) and
+  // not inside an input/slider/menu/dialog.
+  useEffect(() => {
+    const onWindowKeyDown = (e: KeyboardEvent) => {
+      const listEl = listViewportRef.current;
+      if (!listEl || !listEl.isConnected || listEl.getClientRects().length === 0) return;
+      const target = e.target as HTMLElement | null;
+      const targetInsideGrid = target ? listEl.contains(target) : false;
+      if (!shouldRouteWindowArrowToGrid(e, targetInsideGrid)) return;
+
+      e.preventDefault();
+      stepSelectionByArrow(e.key === 'ArrowDown' ? 1 : -1);
+    };
+    window.addEventListener('keydown', onWindowKeyDown);
+    return () => window.removeEventListener('keydown', onWindowKeyDown);
+  }, [stepSelectionByArrow]);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'ArrowDown' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        stepSelectionByArrow(1);
+      } else if (e.key === 'ArrowUp' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        stepSelectionByArrow(-1);
       } else if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation();
@@ -591,7 +612,7 @@ export function AssetGrid({
         }
       }
     },
-    [assets, page, totalPages, onPageChange, playAsset, editorAssetId, openEditor, setSelectedIndexSync]
+    [assets, playAsset, editorAssetId, openEditor, stepSelectionByArrow]
   );
 
   return (
@@ -630,7 +651,7 @@ export function AssetGrid({
         onPointerDownCapture={() => {
           lastPointerSelectRef.current = performance.now();
         }}
-        aria-label="Asset list — use arrow keys to navigate"
+        aria-label={t('Asset list — use arrow keys to navigate')}
       >
         <div
           style={{
@@ -717,7 +738,7 @@ export function AssetGrid({
                   }}
                   disabled={page <= 1}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded text-gray-400 hover:bg-gray-800 hover:text-stack-white disabled:cursor-not-allowed disabled:opacity-35 md:h-7 md:w-7"
-                  aria-label="Previous page"
+                  aria-label={t('Previous page')}
                 >
                   <ArrowLeft2 size={13} color="currentColor" variant="Linear" />
                 </button>
@@ -733,7 +754,7 @@ export function AssetGrid({
                           ? 'bg-stack-fire text-stack-black'
                           : 'text-gray-300 hover:bg-gray-800 hover:text-stack-white'
                       }`}
-                      aria-label={`Go to page ${p}`}
+                      aria-label={t('Go to page {page}', { page: p })}
                     >
                       {p}
                     </button>
@@ -760,7 +781,7 @@ export function AssetGrid({
                   }}
                   disabled={page >= totalPages}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded text-gray-400 hover:bg-gray-800 hover:text-stack-white disabled:cursor-not-allowed disabled:opacity-35 md:h-7 md:w-7"
-                  aria-label="Next page"
+                  aria-label={t('Next page')}
                 >
                   <ArrowRight2 size={13} color="currentColor" variant="Linear" />
                 </button>

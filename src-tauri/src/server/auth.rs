@@ -166,9 +166,27 @@ fn presented(req: &Request) -> Option<String> {
         .and_then(cookie_token)
 }
 
+/// The request came through a reverse proxy — Tailscale Serve, most likely.
+///
+/// Serve terminates TLS on the tailnet and forwards to `127.0.0.1`, so the TCP
+/// peer is loopback even though the client is a phone somewhere else. Treat
+/// any proxied request as remote: it must carry the token, and features that
+/// adapt to "remote" clients (audio data-saver) should key off this too.
+pub fn is_forwarded(headers: &axum::http::HeaderMap) -> bool {
+    const PROXY_HEADERS: &[&str] = &[
+        "x-forwarded-for",
+        "forwarded",
+        "tailscale-user-login",
+        "tailscale-headers-info",
+    ];
+    PROXY_HEADERS.iter().any(|h| headers.contains_key(*h))
+}
+
 /// Reject every unauthenticated request once a token is required.
 pub async fn guard(State(auth): State<Auth>, req: Request, next: Next) -> Response {
-    if !auth.required {
+    // Loopback is only trusted when it really is this computer — never for a
+    // request a proxy relayed from elsewhere.
+    if !auth.required && !is_forwarded(req.headers()) {
         return next.run(req).await;
     }
     match presented(&req) {
@@ -209,5 +227,51 @@ mod tests {
         assert_eq!(query_token("path=/tmp/a"), None);
         assert_eq!(cookie_token("a=1; stack_token=xyz"), Some("xyz".into()));
         assert_eq!(cookie_token("a=1"), None);
+    }
+
+    #[test]
+    fn proxied_requests_are_detected() {
+        use axum::http::{HeaderMap, HeaderValue};
+        let mut h = HeaderMap::new();
+        assert!(!is_forwarded(&h), "a direct loopback request is local");
+        h.insert("x-forwarded-for", HeaderValue::from_static("100.101.102.103"));
+        assert!(is_forwarded(&h));
+
+        let mut ts = HeaderMap::new();
+        ts.insert("tailscale-user-login", HeaderValue::from_static("me@example.com"));
+        assert!(is_forwarded(&ts));
+    }
+
+    async fn status_for(auth: Auth, req: axum::http::Request<axum::body::Body>) -> StatusCode {
+        use axum::{middleware, routing::get, Router};
+        use tower::ServiceExt;
+        let app = Router::new()
+            .route("/__ipc", get(|| async { "ok" }))
+            .route_layer(middleware::from_fn_with_state(auth, guard));
+        app.oneshot(req).await.unwrap().status()
+    }
+
+    #[tokio::test]
+    async fn token_is_required_behind_a_proxy_even_on_loopback() {
+        use axum::{body::Body, http::Request as HttpRequest};
+        let auth = Auth { token: Arc::from("t".repeat(64)), required: false };
+
+        // Plain local request: still friction-free.
+        let local = HttpRequest::get("/__ipc").body(Body::empty()).unwrap();
+        assert_eq!(status_for(auth.clone(), local).await, StatusCode::OK);
+
+        // Same loopback socket, but relayed by Tailscale Serve: refused…
+        let proxied = HttpRequest::get("/__ipc")
+            .header("x-forwarded-for", "100.101.102.103")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(status_for(auth.clone(), proxied).await, StatusCode::UNAUTHORIZED);
+
+        // …until it presents the token.
+        let with_token = HttpRequest::get(format!("/__ipc?token={}", "t".repeat(64)))
+            .header("x-forwarded-for", "100.101.102.103")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(status_for(auth, with_token).await, StatusCode::OK);
     }
 }

@@ -5,7 +5,10 @@ import App from './App';
 import { applyTheme, readPersistedTheme, readPersistedAccent } from './hooks/useTheme';
 import { initZoom } from './utils/appZoom';
 import { initColumnWidths } from './utils/columnWidths';
+import { initLanguage } from './i18n';
 import './index.css';
+
+initLanguage();
 
 // Apply the user's last-chosen theme BEFORE React mounts, so the first paint
 // matches their preference instead of flashing dark and then swapping when

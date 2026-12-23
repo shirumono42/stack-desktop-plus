@@ -4,6 +4,7 @@ import { BrowserToolbar } from '../components/browser/BrowserToolbar';
 import { useAssets, PAGE_SIZE } from '../hooks/useAssets';
 import { useFilterStore } from '../stores/filterStore';
 import type { AssetType } from '../types';
+import { t } from '../i18n';
 
 export function PresetsPage() {
   const [page, setPage] = useState(1);
@@ -59,16 +60,16 @@ export function PresetsPage() {
         showKeyFilter={false}
         showBpmFilter={false}
         showLoopTypeFilter={false}
-        searchPlaceholder="Search presets, synths, categories…"
+        searchPlaceholder={t('Search presets, synths, categories…')}
       />
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
         {isLoading && assets.length === 0 ? (
           <div className="flex h-full items-center justify-center text-gray-500">
-            Loading...
+            {t('Loading...')}
           </div>
         ) : assets.length === 0 ? (
           <div className="flex h-full items-center justify-center text-gray-500">
-            No presets indexed.
+            {t('No presets indexed.')}
           </div>
         ) : (
           <AssetGrid

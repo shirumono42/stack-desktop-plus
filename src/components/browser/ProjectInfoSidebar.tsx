@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '../../i18n';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { libraryService } from '../../services/libraryService';
 import { useFilterStore } from '../../stores/filterStore';
@@ -53,17 +54,17 @@ export function ProjectInfoSidebar({
   const folderMeta = pack?.projectMeta ?? null;
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-label="Project info">
+    <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-label={t('Project info')}>
       <button
         type="button"
-        aria-label="Close info panel"
+        aria-label={t('Close info panel')}
         onClick={onClose}
         className="flex-1 bg-black/40 backdrop-blur-[1px]"
       />
       <aside className="flex h-full w-[420px] max-w-[90vw] flex-col border-l border-gray-700 bg-stack-black shadow-2xl">
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-700 px-5 py-4">
           <div className="min-w-0">
-            <div className="text-[10px] uppercase tracking-widest text-gray-500">Project info</div>
+            <div className="text-[10px] uppercase tracking-widest text-gray-500">{t('Project info')}</div>
             <div className="truncate text-sm font-semibold text-stack-white" title={folderName}>
               {folderName}
             </div>
@@ -71,7 +72,7 @@ export function ProjectInfoSidebar({
           <button
             onClick={onClose}
             className="rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-800 hover:text-stack-white"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <CloseCircle size={18} color="currentColor" variant="Linear" />
           </button>
@@ -80,40 +81,40 @@ export function ProjectInfoSidebar({
         <div className="min-h-0 flex-1 overflow-auto px-5 py-4">
           {isLoading && !info ? (
             <div className="flex h-full items-center justify-center text-sm text-gray-500">
-              Reading folder…
+              {t('Reading folder…')}
             </div>
           ) : (
             <div className="flex flex-col gap-6">
-              <Section title="Summary">
+              <Section title={t('Summary')}>
                 <SummaryGrid
                   rows={[
-                    ['Total files', info ? formatCount(info.fileCount) : '—'],
-                    ['Visible in browser', formatCount(totalCount)],
-                    ['On disk', info ? formatFileSize(info.totalSizeBytes) : '—'],
+                    [t('Total files'), info ? formatCount(info.fileCount) : '—'],
+                    [t('Visible in browser'), formatCount(totalCount)],
+                    [t('On disk'), info ? formatFileSize(info.totalSizeBytes) : '—'],
                   ]}
                 />
               </Section>
 
               {info && (
-                <Section title="By type">
+                <Section title={t('By type')}>
                   <Stack>
-                    <BreakdownRow label="Audio" stat={info.audio} total={info.totalSizeBytes} />
+                    <BreakdownRow label={t('Audio')} stat={info.audio} total={info.totalSizeBytes} />
                     <BreakdownRow label="MIDI" stat={info.midi} total={info.totalSizeBytes} />
-                    <BreakdownRow label="Presets" stat={info.preset} total={info.totalSizeBytes} />
-                    <BreakdownRow label="Projects" stat={info.project} total={info.totalSizeBytes} />
-                    <BreakdownRow label="Video" stat={info.video} total={info.totalSizeBytes} />
-                    <BreakdownRow label="Images" stat={info.image} total={info.totalSizeBytes} />
-                    <BreakdownRow label="Other" stat={info.other} total={info.totalSizeBytes} />
+                    <BreakdownRow label={t('Presets')} stat={info.preset} total={info.totalSizeBytes} />
+                    <BreakdownRow label={t('Projects')} stat={info.project} total={info.totalSizeBytes} />
+                    <BreakdownRow label={t('Video')} stat={info.video} total={info.totalSizeBytes} />
+                    <BreakdownRow label={t('Images')} stat={info.image} total={info.totalSizeBytes} />
+                    <BreakdownRow label={t('Other')} stat={info.other} total={info.totalSizeBytes} />
                   </Stack>
                 </Section>
               )}
 
               {info && info.backupCount > 0 && (
-                <Section title="Backups">
+                <Section title={t('Backups')}>
                   <SummaryGrid
                     rows={[
-                      ['Backup files', formatCount(info.backupCount)],
-                      ['Backup size', formatFileSize(info.backupSizeBytes)],
+                      [t('Backup files'), formatCount(info.backupCount)],
+                      [t('Backup size'), formatFileSize(info.backupSizeBytes)],
                     ]}
                   />
                 </Section>
@@ -122,7 +123,7 @@ export function ProjectInfoSidebar({
               <ProjectFileSection meta={meta} folderMeta={folderMeta} />
 
               {info && info.subfolders.length > 0 && (
-                <Section title={`Folder map · ${info.subfolders.length}`}>
+                <Section title={t('Folder map · {count}', { count: info.subfolders.length })}>
                   <Stack>
                     {info.subfolders.map((sub) => (
                       <button
@@ -132,7 +133,7 @@ export function ProjectInfoSidebar({
                           onClose();
                         }}
                         className="group flex items-center justify-between gap-3 rounded-md border border-transparent bg-gray-900 px-3 py-2 text-left transition-colors hover:border-stack-fire/50 hover:bg-gray-800"
-                        title={`Filter to ${sub.path}`}
+                        title={t('Filter to {path}', { path: sub.path })}
                       >
                         <div className="flex min-w-0 items-center gap-2">
                           <Folder size={14} color="currentColor" variant="Linear" />
@@ -150,7 +151,7 @@ export function ProjectInfoSidebar({
               )}
 
               {primary && (
-                <Section title="Project file">
+                <Section title={t('Project file')}>
                   <div className="flex flex-col gap-2 text-sm">
                     <div className="truncate text-stack-white" title={primary.filename}>
                       {primary.filename}
@@ -159,7 +160,7 @@ export function ProjectInfoSidebar({
                       onClick={() => revealItemInDir(primary.path).catch(() => {})}
                       className="self-start text-[11px] uppercase tracking-widest text-stack-fire hover:underline"
                     >
-                      Reveal in Finder
+                      {t('Reveal in Finder')}
                     </button>
                   </div>
                 </Section>
@@ -182,19 +183,19 @@ function ProjectFileSection({
   if (!meta) return null;
   const summary: [string, string][] = [];
   if (meta.daw) summary.push(['DAW', meta.daw]);
-  if (meta.version) summary.push(['Version', meta.version]);
-  if (meta.tempo) summary.push(['Tempo', `${Math.round(meta.tempo)} BPM`]);
-  if (meta.timeSignature) summary.push(['Time sig', meta.timeSignature]);
-  if (meta.trackCount) summary.push(['Channels', String(meta.trackCount)]);
-  if (meta.sampleCount) summary.push(['Sample refs', String(meta.sampleCount)]);
-  if (meta.title) summary.push(['Title', meta.title]);
-  if (meta.author) summary.push(['Author', meta.author]);
-  if (meta.genre) summary.push(['Genre', meta.genre]);
+  if (meta.version) summary.push([t('Version'), meta.version]);
+  if (meta.tempo) summary.push([t('Tempo'), `${Math.round(meta.tempo)} BPM`]);
+  if (meta.timeSignature) summary.push([t('Time sig'), meta.timeSignature]);
+  if (meta.trackCount) summary.push([t('Channels'), String(meta.trackCount)]);
+  if (meta.sampleCount) summary.push([t('Sample refs'), String(meta.sampleCount)]);
+  if (meta.title) summary.push([t('Title'), meta.title]);
+  if (meta.author) summary.push([t('Author'), meta.author]);
+  if (meta.genre) summary.push([t('Genre'), meta.genre]);
   if (meta.url) summary.push(['URL', meta.url]);
-  if (meta.fileSizeBytes) summary.push(['File size', formatFileSize(meta.fileSizeBytes)]);
+  if (meta.fileSizeBytes) summary.push([t('File size'), formatFileSize(meta.fileSizeBytes)]);
   if (folderMeta?.deadline) {
     summary.push([
-      'Deadline',
+      t('Deadline'),
       `${formatDeadline(folderMeta.deadline)} · ${formatDeadlineRelative(folderMeta.deadline)}`,
     ]);
   }
@@ -218,7 +219,7 @@ function ProjectFileSection({
   }
 
   return (
-    <Section title="Project file">
+    <Section title={t('Project file')}>
       <Stack>
         {summary.length > 0 && <KeyValueGrid rows={summary} />}
         {meta.comments && (
@@ -227,19 +228,19 @@ function ProjectFileSection({
           </div>
         )}
         {plugins.length > 0 && (
-          <CollapsibleList title="Plugins" items={plugins} />
+          <CollapsibleList title={t('Plugins')} items={plugins} />
         )}
         {channels.length > 0 && (
-          <CollapsibleList title="Channels" items={channels} />
+          <CollapsibleList title={t('Channels')} items={channels} />
         )}
         {patterns.length > 0 && (
-          <CollapsibleList title="Patterns" items={patterns} />
+          <CollapsibleList title={t('Patterns')} items={patterns} />
         )}
         {mixerTracks.length > 0 && (
-          <CollapsibleList title="Mixer tracks" items={mixerTracks} />
+          <CollapsibleList title={t('Mixer tracks')} items={mixerTracks} />
         )}
         {samples.length > 0 && (
-          <CollapsibleList title="Samples" items={samples} preserveFullPathInTooltip />
+          <CollapsibleList title={t('Samples')} items={samples} preserveFullPathInTooltip />
         )}
       </Stack>
     </Section>

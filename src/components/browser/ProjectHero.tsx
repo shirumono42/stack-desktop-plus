@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
+import { locale, t } from '../../i18n';
 import { usePacks } from '../../hooks/usePacks';
 import { assetService } from '../../services/assetService';
 import { PackCover } from '../asset/PackCover';
@@ -29,7 +30,7 @@ export function ProjectHero({ pathPrefix }: Props) {
   );
   const meta = pack?.projectMeta ?? null;
   const folderName =
-    meta?.title ?? pack?.name ?? pathPrefix.split(/[/\\]/).filter(Boolean).slice(-1)[0] ?? 'Project';
+    meta?.title ?? pack?.name ?? pathPrefix.split(/[/\\]/).filter(Boolean).slice(-1)[0] ?? t('Project');
   const [coverOpen, setCoverOpen] = useState(false);
 
   const { data: rootProjects } = useQuery({
@@ -93,8 +94,8 @@ export function ProjectHero({ pathPrefix }: Props) {
           type="button"
           onClick={() => setCoverOpen(true)}
           className="group relative overflow-hidden rounded-lg border border-transparent transition-colors hover:border-stack-fire focus:outline-none focus:ring-2 focus:ring-stack-fire [transform:translateZ(0)]"
-          title="Edit cover"
-          aria-label="Edit project cover"
+          title={t('Edit cover')}
+          aria-label={t('Edit project cover')}
           style={{ width: 152, height: 152 }}
         >
           <PackCover packRoot={pathPrefix} packName={folderName} size="full" />
@@ -106,7 +107,7 @@ export function ProjectHero({ pathPrefix }: Props) {
 
       {/* Centre column: title + chips + description + project meta */}
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <div className="text-[11px] uppercase tracking-widest text-gray-500">Project</div>
+        <div className="text-[11px] uppercase tracking-widest text-gray-500">{t('Project')}</div>
         <div className="truncate text-2xl font-bold text-stack-white" title={folderName}>
           {folderName}
         </div>
@@ -124,7 +125,7 @@ export function ProjectHero({ pathPrefix }: Props) {
           icon={<Folder size={14} color="currentColor" />}
           onClick={handleReveal}
         >
-          Reveal
+          {t('Reveal')}
         </Button>
       </div>
 
@@ -152,7 +153,10 @@ function ChipRow({
     chips.push({ label: `${meta.keyNote}${scaleSuffix(meta.keyScale)}` });
   }
   if (meta?.altKeyNote) {
-    chips.push({ label: `${meta.altKeyNote}${scaleSuffix(meta.altKeyScale)} alt`, tone: 'muted' });
+    chips.push({
+      label: t('{key} alt', { key: `${meta.altKeyNote}${scaleSuffix(meta.altKeyScale)}` }),
+      tone: 'muted',
+    });
   }
   if (meta?.bpm) chips.push({ label: `${meta.bpm} BPM` });
   if (meta?.deadline) {
@@ -210,12 +214,12 @@ function ProjectFileMeta({ primary }: { primary: Asset | null }) {
   const fileSize = meta.fileSizeBytes ?? null;
 
   const summary: { label: string; value: string }[] = [];
-  if (tempo) summary.push({ label: 'Tempo', value: `${Math.round(tempo)} BPM` });
-  if (ts) summary.push({ label: 'Time', value: ts });
-  if (trackCount) summary.push({ label: 'Channels', value: String(trackCount) });
-  if (author) summary.push({ label: 'Author', value: author });
-  if (genre) summary.push({ label: 'Genre', value: genre });
-  if (fileSize) summary.push({ label: 'FLP size', value: formatFileSize(fileSize) });
+  if (tempo) summary.push({ label: t('Tempo'), value: `${Math.round(tempo)} BPM` });
+  if (ts) summary.push({ label: t('Time sig'), value: ts });
+  if (trackCount) summary.push({ label: t('Channels'), value: String(trackCount) });
+  if (author) summary.push({ label: t('Author'), value: author });
+  if (genre) summary.push({ label: t('Genre'), value: genre });
+  if (fileSize) summary.push({ label: t('FLP size'), value: formatFileSize(fileSize) });
 
   if (
     summary.length === 0 &&
@@ -231,7 +235,8 @@ function ProjectFileMeta({ primary }: { primary: Asset | null }) {
         <div className="mono flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-gray-400">
           {summary.map((s) => (
             <span key={s.label}>
-              <span className="text-gray-500">{s.label.toLowerCase()} </span>
+              {/* Lower-casing would turn "FLPサイズ" into "flpサイズ". */}
+              <span className="text-gray-500">{locale === 'ja' ? s.label : s.label.toLowerCase()} </span>
               <span className="text-stack-white">{s.value}</span>
             </span>
           ))}
@@ -247,7 +252,13 @@ function ProjectFileMeta({ primary }: { primary: Asset | null }) {
                 : 'border-gray-700 bg-gray-900 text-gray-300 hover:border-stack-fire/50 hover:text-stack-white'
             }`}
           >
-            {pluginsOpen ? 'Hide' : 'Show'} {plugins.length} plugin{plugins.length === 1 ? '' : 's'}
+            {pluginsOpen
+              ? plugins.length === 1
+                ? t('Hide {count} plugin', { count: plugins.length })
+                : t('Hide {count} plugins', { count: plugins.length })
+              : plugins.length === 1
+                ? t('Show {count} plugin', { count: plugins.length })
+                : t('Show {count} plugins', { count: plugins.length })}
           </button>
         )}
         {samples.length > 0 && (
@@ -259,7 +270,13 @@ function ProjectFileMeta({ primary }: { primary: Asset | null }) {
                 : 'border-gray-700 bg-gray-900 text-gray-300 hover:border-stack-fire/50 hover:text-stack-white'
             }`}
           >
-            {samplesOpen ? 'Hide' : 'Show'} {samples.length} sample{samples.length === 1 ? '' : 's'}
+            {samplesOpen
+              ? samples.length === 1
+                ? t('Hide {count} sample', { count: samples.length })
+                : t('Hide {count} samples', { count: samples.length })
+              : samples.length === 1
+                ? t('Show {count} sample', { count: samples.length })
+                : t('Show {count} samples', { count: samples.length })}
           </button>
         )}
       </div>
@@ -294,7 +311,7 @@ function DetailList({
         ))}
         {more > 0 && (
           <li className="pt-1 text-[10px] uppercase tracking-widest text-gray-500">
-            +{more} more
+            {t('+{count} more', { count: more })}
           </li>
         )}
       </ul>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { packService } from '../services/packService';
 import { useSetPackArtwork, useClearPackArtwork } from './usePacks';
+import { t } from '../i18n';
 
 const ACCEPTED = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
 
@@ -41,7 +42,7 @@ export function useCoverUpload(packRoot: string, onDone: () => void) {
     setError(null);
     const mime = coerceMime(blob.type, fallbackName);
     if (!ACCEPTED.has(mime)) {
-      setError(`Unsupported image type: ${blob.type || 'unknown'}. Use PNG, JPG or WebP.`);
+      setError(t('Unsupported image type: {type}. Use PNG, JPG or WebP.', { type: blob.type || t('unknown') }));
       return;
     }
     try {
@@ -50,7 +51,7 @@ export function useCoverUpload(packRoot: string, onDone: () => void) {
       await setArtwork.mutateAsync({ bytes: new Uint8Array(buf), mime });
       onDone();
     } catch (err) {
-      setError(`Save failed: ${String(err)}`);
+      setError(t('Save failed: {error}', { error: String(err) }));
     } finally {
       setBusy('idle');
     }
@@ -64,12 +65,12 @@ export function useCoverUpload(packRoot: string, onDone: () => void) {
     setError(null);
     try {
       const res = await fetch(convertFileSrc(path));
-      if (!res.ok) throw new Error(`could not read ${path}`);
+      if (!res.ok) throw new Error(t('could not read {path}', { path }));
       const blob = await res.blob();
       setPreviewUrl(URL.createObjectURL(blob));
       await uploadBlob(blob, path);
     } catch (e) {
-      setError(`Drop failed: ${String(e)}`);
+      setError(t('Drop failed: {error}', { error: String(e) }));
     }
   };
 
@@ -81,7 +82,7 @@ export function useCoverUpload(packRoot: string, onDone: () => void) {
   const pasteFromClipboard = async () => {
     setError(null);
     if (!navigator.clipboard || !('read' in navigator.clipboard)) {
-      setError('Clipboard read not supported here. Paste directly (⌘V) inside the modal.');
+      setError(t('Clipboard read not supported here. Paste directly (⌘V) inside the modal.'));
       return;
     }
     try {
@@ -99,9 +100,9 @@ export function useCoverUpload(packRoot: string, onDone: () => void) {
           if (/^https?:\/\//i.test(txt)) { setUrlDraft(txt); return; }
         }
       }
-      setError('Clipboard does not contain an image or URL.');
+      setError(t('Clipboard does not contain an image or URL.'));
     } catch (e) {
-      setError(`Clipboard read failed: ${String(e)}`);
+      setError(t('Clipboard read failed: {error}', { error: String(e) }));
     }
   };
 
@@ -117,7 +118,7 @@ export function useCoverUpload(packRoot: string, onDone: () => void) {
       setPreviewUrl(URL.createObjectURL(blob));
       await uploadBlob(blob);
     } catch (e) {
-      setError(`Fetch failed: ${String(e)}`);
+      setError(t('Fetch failed: {error}', { error: String(e) }));
     } finally {
       setBusy('idle');
     }
@@ -140,7 +141,7 @@ export function useCoverUpload(packRoot: string, onDone: () => void) {
   const clearCover = async () => {
     setError(null);
     try { await clearArtwork.mutateAsync(); onDone(); }
-    catch (e) { setError(`Remove failed: ${String(e)}`); }
+    catch (e) { setError(t('Remove failed: {error}', { error: String(e) })); }
   };
 
   const working = busy !== 'idle' || setArtwork.isPending || clearArtwork.isPending;

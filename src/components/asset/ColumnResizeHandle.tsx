@@ -8,6 +8,7 @@
  * frame is a single custom-property write on the root element.
  */
 import { useCallback, useEffect, useRef } from 'react';
+import { t } from '../../i18n';
 import {
   COLUMN_DEFS,
   WAVE_MIN_W,
@@ -171,9 +172,9 @@ export function ColumnResizeHandle({ col }: { col: ColumnId }) {
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={`Resize ${COLUMN_DEFS[col].label} column`}
+      aria-label={t('Resize {column} column', { column: COLUMN_DEFS[col].label })}
       tabIndex={0}
-      title={`Drag to resize ${COLUMN_DEFS[col].label}, double-click to reset`}
+      title={t('Drag to resize {column}, double-click to reset', { column: COLUMN_DEFS[col].label })}
       className="group/handle absolute inset-y-0 -right-[5px] z-20 w-[10px] cursor-col-resize touch-none select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

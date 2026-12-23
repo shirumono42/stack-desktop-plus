@@ -7,6 +7,7 @@ import { packQueryKeys } from './usePacks';
 import { libraryTreeKey } from './useLibraryTree';
 import type { ScanProgress } from '../types';
 import type { Pack, TreeNode } from '../types';
+import { t } from '../i18n';
 
 /**
  * Listen for backend events and invalidate queries / update stores.
@@ -140,7 +141,9 @@ export function useLibrarySync() {
           const count = deleteBatchRef.current;
           deleteBatchRef.current = 0;
           setExternalDeleteNotice(
-            count === 1 ? '1 file removed externally' : `${count.toLocaleString()} files removed externally`
+            count === 1
+              ? t('1 file removed externally')
+              : t('{count} files removed externally', { count: count.toLocaleString() })
           );
           if (deleteNoticeClearTimerRef.current) clearTimeout(deleteNoticeClearTimerRef.current);
           deleteNoticeClearTimerRef.current = setTimeout(() => {

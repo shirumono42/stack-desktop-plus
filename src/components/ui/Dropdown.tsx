@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown2 } from './icons';
+import { t } from '../../i18n';
 
 interface DropdownProps {
   /** The trigger button label */
@@ -180,7 +181,7 @@ export function DropdownClear({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className="rounded-lg px-3 py-1.5 text-sm text-gray-400 transition-colors hover:bg-gray-700 hover:text-stack-white"
     >
-      Clear
+      {t('Clear')}
     </button>
   );
 }
@@ -196,7 +197,7 @@ export function DropdownClose({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className="rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-gray-300 transition-colors hover:border-gray-500 hover:bg-gray-800 hover:text-stack-white"
     >
-      Close
+      {t('Close')}
     </button>
   );
 }

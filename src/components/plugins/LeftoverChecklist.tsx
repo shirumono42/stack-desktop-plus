@@ -1,6 +1,7 @@
 import { Checkbox } from '../ui/Checkbox';
 import { formatFileSize } from '../../utils/formatters';
 import type { LeftoverCategory, LeftoverItem, LeftoverReport } from '../../types';
+import { t } from '../../i18n';
 
 const CATEGORY_ORDER: LeftoverCategory[] = [
   'binary',
@@ -15,15 +16,15 @@ const CATEGORY_ORDER: LeftoverCategory[] = [
 ];
 
 const CATEGORY_LABELS: Record<LeftoverCategory, string> = {
-  binary: 'Plugin',
-  sibling: 'Other formats of this plugin',
-  presets: 'Presets',
-  appSupport: 'Application data',
-  prefs: 'Preferences',
-  caches: 'Caches & saved state',
-  documents: 'Documents & Music folders',
+  binary: t('Plugin'),
+  sibling: t('Other formats of this plugin'),
+  presets: t('Presets'),
+  appSupport: t('Application data'),
+  prefs: t('Preferences'),
+  caches: t('Caches & saved state'),
+  documents: t('Documents & Music folders'),
   icloud: 'iCloud Drive',
-  registry: 'Windows Registry',
+  registry: t('Windows Registry'),
 };
 
 interface LeftoverChecklistProps {
@@ -85,17 +86,19 @@ function LeftoverRow({
         </div>
         {item.shared && (
           <div className="text-[11px] text-gray-500">
-            Shared with other {vendor ?? 'vendor'} plugins — left unchecked by default
+            {vendor
+              ? t('Shared with other {vendor} plugins — left unchecked by default', { vendor })
+              : t('Shared with other vendor plugins — left unchecked by default')}
           </div>
         )}
       </div>
       {item.confidence === 'vendor' && !item.shared && (
         <span className="shrink-0 rounded border border-gray-700 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-gray-500">
-          vendor
+          {t('vendor')}
         </span>
       )}
       <span className="mono shrink-0 text-[11px] text-gray-500">
-        {item.isRegistryKey ? 'reg key' : formatFileSize(item.sizeBytes)}
+        {item.isRegistryKey ? t('reg key') : formatFileSize(item.sizeBytes)}
       </span>
     </div>
   );

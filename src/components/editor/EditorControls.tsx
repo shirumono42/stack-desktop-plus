@@ -14,6 +14,7 @@ import {
   Sound,
   Stop,
 } from "../ui/icons";
+import { t } from "../../i18n";
 
 interface Props {
   assetBpm: number | null;
@@ -39,7 +40,7 @@ export function EditorControls({ assetBpm, onDragExport, dragging }: Props) {
           // so reading `isPlaying` from the store showed Play over audible
           // playback whenever the two drifted apart — which is any time the
           // editor starts or ends on its own.
-          label={s.playing ? "Pause" : "Play"}
+          label={s.playing ? t("Pause") : t("Play")}
           active={s.playing}
           onClick={() => (s.playing ? editorEngine.pause() : editorEngine.play())}
           primary={true}
@@ -51,7 +52,7 @@ export function EditorControls({ assetBpm, onDragExport, dragging }: Props) {
           )}
         </IconButton>
         <IconButton
-          label={s.loopOn ? "Loop on" : "Loop off"}
+          label={s.loopOn ? t("Loop on") : t("Loop off")}
           active={s.loopOn}
           // One loop setting, two places to reach it. The player bar carries
           // the same toggle, and writing it here is what makes the editor's
@@ -81,45 +82,45 @@ export function EditorControls({ assetBpm, onDragExport, dragging }: Props) {
       {/* ── Destructive Tools ── */}
       <div className="flex items-center gap-1">
         <ToolButton
-          label={s.reversed ? "Un-reverse" : "Reverse"}
+          label={s.reversed ? t("Un-reverse") : t("Reverse")}
           active={s.reversed}
           onClick={() => editorEngine.reverse()}
           title={
             s.reversed
-              ? "Playing reversed — click to restore"
-              : "Reverse sample"
+              ? t("Playing reversed — click to restore")
+              : t("Reverse sample")
           }
         >
-          <span className="text-[10px] font-semibold tracking-tight">REV</span>
+          <span className="text-[10px] font-semibold tracking-tight">REV</span> {/* i18n-ignore */}
         </ToolButton>
         <ToolButton
-          label="Normalize"
+          label={t("Normalize")}
           active={false}
           onClick={() => editorEngine.normalize()}
-          title="Normalize peak to 0 dBFS"
+          title={t("Normalize peak to 0 dBFS")}
         >
-          <span className="text-[10px] font-semibold tracking-tight">NRM</span>
+          <span className="text-[10px] font-semibold tracking-tight">NRM</span> {/* i18n-ignore */}
         </ToolButton>
       </div>
 
       <Divider />
 
       <Knob
-        label="Pitch"
+        label={t("Pitch")}
         value={pitchToKnob(s.pitchSemitones)}
         defaultValue={0.5}
         valueText={formatSemitones(s.pitchSemitones)}
         onChange={(v) => editorEngine.setPitch(knobToPitch(v))}
       />
       <Knob
-        label="HF"
+        label="HF" // i18n-ignore
         value={hzToKnob(s.highCutHz)}
         defaultValue={1}
         valueText={formatHz(s.highCutHz)}
         onChange={(v) => editorEngine.setHighCut(knobToHz(v))}
       />
       <Knob
-        label="LF"
+        label="LF" // i18n-ignore
         value={hzToKnob(s.lowCutHz)}
         defaultValue={0}
         valueText={formatHz(s.lowCutHz)}
@@ -134,7 +135,7 @@ export function EditorControls({ assetBpm, onDragExport, dragging }: Props) {
           what ends up in a file: this knob is rendered into a dragged-out
           WAV, the master never is. */}
       <Knob
-        label="Gain"
+        label={t("Gain")}
         value={dbToKnob(gainToDb(s.volume))}
         defaultValue={dbToKnob(0)}
         valueText={formatDb(gainToDb(s.volume))}
@@ -148,20 +149,20 @@ export function EditorControls({ assetBpm, onDragExport, dragging }: Props) {
       <Divider />
 
       <div className="flex items-center gap-1">
-        <IconButton label="Zoom out" onClick={() => setZoom(zoom / 1.5)}>
+        <IconButton label={t("Zoom out")} onClick={() => setZoom(zoom / 1.5)}>
           <SearchZoomOut size={16} color="currentColor" variant="Linear" />
         </IconButton>
         <span className="mono w-10 text-center text-xs text-gray-400">
           {zoom.toFixed(1)}x
         </span>
-        <IconButton label="Zoom in" onClick={() => setZoom(zoom * 1.5)}>
+        <IconButton label={t("Zoom in")} onClick={() => setZoom(zoom * 1.5)}>
           <SearchZoomIn size={16} color="currentColor" variant="Linear" />
         </IconButton>
         <button
           onClick={resetView}
           className="ml-1 rounded border border-gray-700 px-2 py-0.5 text-[11px] text-gray-300 hover:border-stack-fire hover:text-stack-white"
         >
-          Fit
+          {t("Fit")}
         </button>
       </div>
 
@@ -169,8 +170,8 @@ export function EditorControls({ assetBpm, onDragExport, dragging }: Props) {
         <div
           draggable
           onDragStart={onDragExport}
-          aria-label="Drag edit to DAW"
-          title="Drag this out to your DAW — exports a WAV with filters, speed and loop trim applied"
+          aria-label={t("Drag edit to DAW")}
+          title={t("Drag this out to your DAW — exports a WAV with filters, speed and loop trim applied")}
           className={`flex cursor-grab select-none items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors active:cursor-grabbing ${
             dragging
               ? "border-stack-fire bg-stack-fire/20 text-stack-fire"
@@ -178,7 +179,7 @@ export function EditorControls({ assetBpm, onDragExport, dragging }: Props) {
           }`}
         >
           <Sound size={14} color="currentColor" variant="Bulk" />
-          {dragging ? "Rendering…" : "Drag to DAW"}
+          {dragging ? t("Rendering…") : t("Drag to DAW")}
         </div>
       </div>
     </div>

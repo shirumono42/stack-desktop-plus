@@ -11,6 +11,7 @@ import { useSearch } from '../../hooks/useSearch';
 import { settingsService } from '../../services/settingsService';
 import { applyTheme, patchCachedSettings } from '../../hooks/useTheme';
 import type { Settings } from '../../types';
+import { t } from '../../i18n';
 
 export function TitleBar() {
   const activePage = useUiStore((s) => s.activePage);
@@ -71,7 +72,7 @@ export function TitleBar() {
         <button
           onClick={toggleMobileNav}
           className="no-drag pointer-events-auto flex h-10 w-10 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-gray-800 hover:text-stack-white md:hidden"
-          aria-label="Open navigation"
+          aria-label={t('Open navigation')}
         >
           <HamburgerMenu size={20} color="currentColor" variant="Linear" />
         </button>
@@ -109,8 +110,8 @@ export function TitleBar() {
             onClick={toggleTheme}
             disabled={!settings}
             className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-800 hover:text-stack-white disabled:opacity-40 md:flex"
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-label={theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
+            title={theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
           >
             {theme === 'dark' ? (
               <Sun size={18} color="currentColor" variant="Linear" />
@@ -127,8 +128,8 @@ export function TitleBar() {
                 ? 'bg-stack-fire/10 text-stack-fire'
                 : 'text-gray-400 hover:bg-gray-800 hover:text-stack-white'
             }`}
-            aria-label="Settings"
-            title="Settings"
+            aria-label={t('Settings')}
+            title={t('Settings')}
           >
             <Setting2
               size={18}

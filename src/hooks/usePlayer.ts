@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { convertFileSrc } from '@tauri-apps/api/core';
+import { fetchAudioPreview, sampleAudioUrl, useWebAudioQuality, WebAudioPreviewError, webAudioUsesDataSaver } from '../services/audio/webAudio';
 import { usePlayerStore } from '../stores/playerStore';
 import { useUiStore } from '../stores/uiStore';
 import { assetService } from '../services/assetService';
@@ -133,6 +133,8 @@ function selectPlayableMidiNotes(
  */
 export function usePlayer() {
   const qc = useQueryClient();
+  const webAudioQuality = useWebAudioQuality((s) => s.quality);
+  const [previewError, setPreviewError] = useState<{ path: string; message: string } | null>(null);
 
   // Observe settings directly here so the auto-play-next decision never depends
   // on another hook (e.g. useTheme) having populated the ['settings'] cache.
@@ -153,6 +155,8 @@ export function usePlayer() {
   // Which path the fallback element currently has loaded, and a seek waiting
   // for its metadata to arrive.
   const fallbackSrcRef = useRef<string | null>(null);
+  const fallbackRequestRef = useRef<string | null>(null);
+  const previousWebAudioQuality = useRef(webAudioQuality);
   const pendingSeekRef = useRef<number | null>(null);
   /** The object URL the element is holding, so it can be released. */
   const fallbackUrlRef = useRef<string | null>(null);
@@ -212,7 +216,10 @@ export function usePlayer() {
    */
   const primeFallback = (path: string) => {
     const audio = audioRef.current;
-    if (!audio || fallbackSrcRef.current === path) return;
+    const saver = webAudioUsesDataSaver();
+    const request = sampleAudioUrl(path, saver);
+    if (!audio || fallbackRequestRef.current === request) return;
+    fallbackRequestRef.current = request;
     // A seek queued for the previous file would otherwise be applied to this
     // one on its `loadedmetadata`, starting it at the wrong place.
     pendingSeekRef.current = null;
@@ -220,11 +227,16 @@ export function usePlayer() {
     fallbackReadyRef.current = null;
     void (async () => {
       try {
-        const res = await fetch(convertFileSrc(path));
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const blob = await res.blob();
-        // Another sample was selected while this was loading.
-        if (fallbackSrcRef.current !== path) return;
+        let blob: Blob;
+        if (saver) {
+          blob = await fetchAudioPreview(request);
+        } else {
+          const res = await fetch(request);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          blob = await res.blob();
+        }
+        // The sample or requested quality changed while this was loading.
+        if (fallbackRequestRef.current !== request) return;
         const url = URL.createObjectURL(blob);
         if (fallbackUrlRef.current) URL.revokeObjectURL(fallbackUrlRef.current);
         fallbackUrlRef.current = url;
@@ -241,7 +253,10 @@ export function usePlayer() {
         // path already "primed", never retries, and never plays — and when
         // the engine is also down that is permanent silence on that one
         // sample for the rest of the session.
-        if (fallbackSrcRef.current === path) fallbackSrcRef.current = null;
+        if (fallbackRequestRef.current === request) {
+          fallbackRequestRef.current = null;
+          fallbackSrcRef.current = null;
+        }
         audioEngine.note('element:load-failed', { path, err: String(err) });
       }
     })();
@@ -876,7 +891,8 @@ export function usePlayer() {
       } else if (current) {
         const { isPlaying, play: playFrom } = usePlayerStore.getState();
         if (isPlaying) {
-          audioEngine.stop();
+          // Starting at the requested offset replaces the previous voice in
+          // both engines. A separate stop can arrive late or add a silent gap.
           audioEngine
             .playBufferAsync(current.path, time, stillWanted(current.id, generationRef.current))
             .catch(() => {});
@@ -933,6 +949,23 @@ export function usePlayer() {
     // Bump generation so any in-flight async work from the previous render
     // knows it's been superseded.
     const gen = ++generationRef.current;
+    if (previousWebAudioQuality.current !== webAudioQuality) {
+      previousWebAudioQuality.current = webAudioQuality;
+      setPreviewError(null);
+      if (currentAsset?.type === 'sample' && !editorAssetId) {
+        stopFallback();
+        fallbackRequestRef.current = null;
+        fallbackSrcRef.current = null;
+        fallbackReadyRef.current = null;
+        audioEngine.stop();
+        // Changing quality is not a new request to transfer the current sample.
+        if (isPlaying) {
+          pausedAtRef.current = usePlayerStore.getState().currentTime;
+          pause();
+          return;
+        }
+      }
+    }
 
     if (!currentAsset) {
       // Nothing selected — stop everything
@@ -1037,11 +1070,12 @@ export function usePlayer() {
           // doing that for every sample the user lands on is a second full
           // read of a file that is already being decoded, for a route that
           // will not be used while the engine is alive.
-          if (!audioEngine.isOutputLive()) primeFallback(currentAsset.path);
+          if (!webAudioUsesDataSaver() && !audioEngine.isOutputLive()) primeFallback(currentAsset.path);
         }
         return;
       }
 
+      setPreviewError(null);
       // From here on the user has asked for sound, now. Recorded so a context
       // that comes back much later can tell a live request from a stale one.
       playRequestedAtRef.current = performance.now();
@@ -1173,6 +1207,11 @@ export function usePlayer() {
           // now, which is the condition its first attempt did not have.
           startFallbackRef.current(assetPath, offset);
         }
+      }).catch((error: unknown) => {
+        if (!(error instanceof WebAudioPreviewError) || !stillWanted(assetId, gen)()) return;
+        stopFallback();
+        setPreviewError({ path: assetPath, message: error.message });
+        pause();
       });
 
       assetService.incrementPlayCount(currentAsset.id).catch(() => {});
@@ -1226,5 +1265,7 @@ export function usePlayer() {
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentAsset, isPlaying, editorAssetId]);
+  }, [currentAsset, isPlaying, editorAssetId, webAudioQuality]);
+
+  return previewError?.path === currentAsset?.path ? previewError?.message : undefined;
 }

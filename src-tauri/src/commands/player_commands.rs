@@ -62,18 +62,21 @@ pub async fn append_audio_log(app: tauri::AppHandle, text: String) -> Result<()>
 
 use std::path::PathBuf;
 
-use crate::core::PlaybackState;
+use crate::core::{PlaybackState, Ticket};
 
 /// Start a sample. `offsetSec` past the end starts from the top instead.
 #[tauri::command]
 pub async fn audio_play(
     path: String,
     offset_sec: Option<f64>,
+    session: Option<u64>,
+    seq: Option<u64>,
     state: State<'_, AppState>,
 ) -> Result<PlaybackState> {
     let player = state.player.clone();
     let offset = offset_sec.unwrap_or(0.0);
-    tokio::task::spawn_blocking(move || player.play(PathBuf::from(path), offset))
+    let ticket = Ticket::from_parts(session, seq);
+    tokio::task::spawn_blocking(move || player.play(PathBuf::from(path), offset, ticket))
         .await
         .map_err(|e| crate::error::StackError::Other(e.to_string()))?
 }
@@ -94,23 +97,42 @@ pub async fn audio_prefetch(paths: Vec<String>, state: State<'_, AppState>) -> R
 }
 
 #[tauri::command]
-pub async fn audio_stop(state: State<'_, AppState>) -> Result<()> {
-    state.player.stop()
+pub async fn audio_stop(
+    session: Option<u64>,
+    seq: Option<u64>,
+    state: State<'_, AppState>,
+) -> Result<()> {
+    state.player.stop(Ticket::from_parts(session, seq))
 }
 
 #[tauri::command]
-pub async fn audio_pause(state: State<'_, AppState>) -> Result<()> {
-    state.player.pause()
+pub async fn audio_pause(
+    session: Option<u64>,
+    seq: Option<u64>,
+    state: State<'_, AppState>,
+) -> Result<()> {
+    state.player.pause(Ticket::from_parts(session, seq))
 }
 
 #[tauri::command]
-pub async fn audio_resume(state: State<'_, AppState>) -> Result<()> {
-    state.player.resume()
+pub async fn audio_resume(
+    session: Option<u64>,
+    seq: Option<u64>,
+    state: State<'_, AppState>,
+) -> Result<()> {
+    state.player.resume(Ticket::from_parts(session, seq))
 }
 
 #[tauri::command]
-pub async fn audio_seek(position_sec: f64, state: State<'_, AppState>) -> Result<()> {
-    state.player.seek(position_sec)
+pub async fn audio_seek(
+    position_sec: f64,
+    session: Option<u64>,
+    seq: Option<u64>,
+    state: State<'_, AppState>,
+) -> Result<()> {
+    state
+        .player
+        .seek(position_sec, Ticket::from_parts(session, seq))
 }
 
 #[tauri::command]
@@ -149,11 +171,14 @@ pub async fn audio_play_midi(
     notes: Vec<crate::core::MidiNote>,
     duration_sec: f64,
     offset_sec: Option<f64>,
+    session: Option<u64>,
+    seq: Option<u64>,
     state: State<'_, AppState>,
 ) -> Result<PlaybackState> {
     let player = state.player.clone();
     let offset = offset_sec.unwrap_or(0.0);
-    tokio::task::spawn_blocking(move || player.play_midi(&notes, duration_sec, offset))
+    let ticket = Ticket::from_parts(session, seq);
+    tokio::task::spawn_blocking(move || player.play_midi(&notes, duration_sec, offset, ticket))
         .await
         .map_err(|e| crate::error::StackError::Other(e.to_string()))?
 }

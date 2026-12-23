@@ -13,6 +13,7 @@ import {
   Backward,
   Forward,
 } from '../ui/icons';
+import { t } from '../../i18n';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -49,33 +50,33 @@ export function OnboardingModal({
   const slides = useMemo<Slide[]>(
     () => [
       {
-        kicker: 'Library setup',
+        kicker: t('Library setup'),
         icon: <FolderAdd size={16} color="currentColor" variant="Bulk" />,
-        title: 'Add your first folder',
-        body: 'Open Settings and use Watched Folders to add your sample library. Stack will index it and keep it in sync.',
-        hints: ['Settings page', 'Watched Folders', 'Re-scan all'],
+        title: t('Add your first folder'),
+        body: t('Open Settings and use Watched Folders to add your sample library. Stack will index it and keep it in sync.'),
+        hints: [t('Settings page'), t('Watched Folders'), t('Re-scan all')],
         visual: 'folder',
-        ctaLabel: 'Open Settings',
+        ctaLabel: t('Open Settings'),
         onCta: onNavigateSettings,
       },
       {
-        kicker: 'Project workflow',
+        kicker: t('Project workflow'),
         icon: <Element3 size={16} color="currentColor" variant="Bulk" />,
-        title: 'Create and open projects',
-        body: 'Go to Projects to add DAW project folders and open them as focused workspaces with versions and metadata.',
-        hints: ['Projects tab', 'Add project folder', 'Open Project'],
+        title: t('Create and open projects'),
+        body: t('Go to Projects to add DAW project folders and open them as focused workspaces with versions and metadata.'),
+        hints: [t('Projects tab'), t('Add project folder'), t('Open Project')],
         visual: 'project',
-        ctaLabel: 'Open Projects',
+        ctaLabel: t('Open Projects'),
         onCta: onNavigateProjects,
       },
       {
-        kicker: 'Editing',
+        kicker: t('Editing'),
         icon: <Edit2 size={16} color="currentColor" variant="Bulk" />,
-        title: 'Use the edit tool',
-        body: 'In Browser, select a sample and open the editor from the bottom panel. Trim, reverse, and export edits quickly.',
-        hints: ['Browser tab', 'Select sample', 'Editor tools'],
+        title: t('Use the edit tool'),
+        body: t('In Browser, select a sample and open the editor from the bottom panel. Trim, reverse, and export edits quickly.'),
+        hints: [t('Browser tab'), t('Select sample'), t('Editor tools')],
         visual: 'editor',
-        ctaLabel: 'Open Browser',
+        ctaLabel: t('Open Browser'),
         onCta: onNavigateBrowser,
       },
     ],
@@ -97,13 +98,13 @@ export function OnboardingModal({
       >
         <div className="mb-5 flex items-center justify-between">
           <span className="mono text-xs text-gray-500">
-            Onboarding {index + 1}/{slides.length}
+            {t('Onboarding {current}/{total}', { current: index + 1, total: slides.length })}
           </span>
           <button
             onClick={onClose}
             className="text-xs text-gray-400 transition-colors hover:text-stack-white"
           >
-            Skip
+            {t('Skip')}
           </button>
         </div>
 
@@ -147,7 +148,7 @@ export function OnboardingModal({
             disabled={index === 0}
             icon={<ArrowLeft2 size={14} color="currentColor" variant="Linear" />}
           >
-            Back
+            {t('Back')}
           </Button>
           <Button
             variant="secondary"
@@ -159,7 +160,7 @@ export function OnboardingModal({
           <div className="ml-auto">
             {isLast ? (
               <Button variant="primary" size="sm" onClick={onClose}>
-                Finish
+                {t('Finish')}
               </Button>
             ) : (
               <Button
@@ -168,7 +169,7 @@ export function OnboardingModal({
                 onClick={() => setIndex((v) => Math.min(slides.length - 1, v + 1))}
                 icon={<ArrowRight2 size={14} color="currentColor" variant="Linear" />}
               >
-                Next
+                {t('Next')}
               </Button>
             )}
           </div>
@@ -183,15 +184,15 @@ function StepVisual({ kind }: { kind: 'folder' | 'project' | 'editor' }) {
     return (
       <div className="rounded-md border border-gray-700 bg-gray-900/70 p-3">
         <div className="mb-2 flex items-center justify-between">
-          <span className="mono text-[11px] text-gray-500">Watched folders</span>
-          <Badge tone="outline" className="text-[10px] px-1.5 py-0">+ Add</Badge>
+          <span className="mono text-[11px] text-gray-500">{t('Watched folders')}</span>
+          <Badge tone="outline" className="text-[10px] px-1.5 py-0">{t('+ Add')}</Badge>
         </div>
         <div className="space-y-1.5">
           <div className="truncate rounded bg-gray-800 px-2 py-1.5 mono text-[11px] text-gray-300">
-            /Users/you/Samples/Drums
+            /Users/you/Samples/Drums{/* i18n-ignore */}
           </div>
           <div className="truncate rounded bg-gray-800 px-2 py-1.5 mono text-[11px] text-gray-300">
-            /Users/you/Samples/Bass
+            /Users/you/Samples/Bass{/* i18n-ignore */}
           </div>
         </div>
       </div>
@@ -202,17 +203,17 @@ function StepVisual({ kind }: { kind: 'folder' | 'project' | 'editor' }) {
     return (
       <div className="rounded-md border border-gray-700 bg-gray-900/70 p-3">
         <div className="mb-2 flex items-center justify-between">
-          <span className="mono text-[11px] text-gray-500">Projects</span>
-          <Badge tone="accent" className="text-[10px] px-1.5 py-0">LIVE</Badge>
+          <span className="mono text-[11px] text-gray-500">{t('Projects')}</span>
+          <Badge tone="accent" className="text-[10px] px-1.5 py-0">LIVE</Badge>{/* i18n-ignore */}
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded border border-gray-700 bg-gray-800 p-2">
             <div className="h-10 rounded bg-stack-fire/25" />
-            <div className="mt-1.5 text-[11px] text-gray-300">Night Drive</div>
+            <div className="mt-1.5 text-[11px] text-gray-300">Night Drive</div>{/* i18n-ignore */}
           </div>
           <div className="rounded border border-gray-700 bg-gray-800 p-2">
             <div className="h-10 rounded bg-stack-fire/15" />
-            <div className="mt-1.5 text-[11px] text-gray-300">Club Mix v2</div>
+            <div className="mt-1.5 text-[11px] text-gray-300">Club Mix v2</div>{/* i18n-ignore */}
           </div>
         </div>
       </div>
@@ -222,7 +223,7 @@ function StepVisual({ kind }: { kind: 'folder' | 'project' | 'editor' }) {
   return (
     <div className="rounded-md border border-gray-700 bg-gray-900/70 p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="mono text-[11px] text-gray-500">Sample editor</span>
+        <span className="mono text-[11px] text-gray-500">{t('Sample editor')}</span>
         <span className="mono text-[11px] text-stack-fire">00:12 / 00:44</span>
       </div>
       <div className="mb-3 overflow-hidden rounded bg-gray-800 p-2">

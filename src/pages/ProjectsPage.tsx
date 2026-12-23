@@ -15,6 +15,7 @@ import { libraryTreeKey } from '../hooks/useLibraryTree';
 import { formatDeadline } from '../utils/projectFormatters';
 import { BrowserPage } from './BrowserPage';
 import type { Pack } from '../types';
+import { t } from '../i18n';
 
 type ContextState = { x: number; y: number; pack: Pack };
 
@@ -111,7 +112,7 @@ export function ProjectsPage() {
       currentProject?.projectMeta?.title ??
       currentProject?.name ??
       pathPrefix?.split(/[/\\]/).filter(Boolean).slice(-1)[0] ??
-      'Project';
+      t('Project');
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {!projectDetailsOpen ? (
@@ -139,12 +140,10 @@ export function ProjectsPage() {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
         <h2 className="mb-4 text-xl font-semibold text-stack-white">
-          No project folders yet
+          {t('No project folders yet')}
         </h2>
         <p className="mb-6 max-w-md text-gray-400">
-          Add a folder containing a DAW project (FL Studio, Ableton, Logic, …) and its
-          stems / mastering / video subfolders. Stack watches it for changes so the
-          contents always stay in sync.
+          {t('Add a folder containing a DAW project (FL Studio, Ableton, Logic, …) and its stems / mastering / video subfolders. Stack watches it for changes so the contents always stay in sync.')}
         </p>
         <ProjectFolderPicker />
       </div>
@@ -154,17 +153,18 @@ export function ProjectsPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-14 shrink-0 items-center border-b border-gray-700 px-6">
-        <h2 className="text-lg font-bold text-stack-white">Versions</h2>
+        <h2 className="text-lg font-bold text-stack-white">{t('Versions')}</h2>
         <div className="mono ml-auto mr-4 text-xs text-gray-400">
-          {projects.length.toLocaleString()}{' '}
-          {projects.length === 1 ? 'project' : 'projects'}
+          {projects.length === 1
+            ? t('{count} project', { count: projects.length.toLocaleString() })
+            : t('{count} projects', { count: projects.length.toLocaleString() })}
         </div>
         <ProjectFolderPicker />
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto p-6">
         {isLoading ? (
-          <div className="flex h-full items-center justify-center text-gray-500">Loading…</div>
+          <div className="flex h-full items-center justify-center text-gray-500">{t('Loading…')}</div>
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {projects.map((pack) => {
@@ -190,7 +190,7 @@ export function ProjectsPage() {
                       disabled={busy}
                       onClick={() => openProject(pack)}
                       className="aspect-square w-full overflow-hidden rounded-md focus:outline-none focus:ring-2 focus:ring-stack-fire"
-                      title={`Open ${meta?.title || pack.name}`}
+                      title={t('Open {name}', { name: meta?.title || pack.name })}
                     >
                       <PackCover packRoot={pack.rootPath} packName={pack.name} size="full" />
                     </button>
@@ -205,7 +205,7 @@ export function ProjectsPage() {
                       disabled={busy}
                       onClick={() => openProject(pack)}
                       className="w-full break-words text-left text-sm font-semibold text-stack-white transition-colors hover:text-stack-fire focus:text-stack-fire focus:outline-none"
-                      title={`Open ${meta?.title || pack.name}`}
+                      title={t('Open {name}', { name: meta?.title || pack.name })}
                     >
                       {meta?.title || pack.name}
                     </button>
@@ -218,7 +218,7 @@ export function ProjectsPage() {
                       onClick={() => openProject(pack)}
                       className="rounded-md border border-stack-fire/60 bg-stack-fire/10 px-2.5 py-1 text-xs font-medium text-stack-fire transition-colors hover:bg-stack-fire/20 disabled:opacity-50"
                     >
-                      Open Project
+                      {t('Open Project')}
                     </button>
                     <button
                       type="button"
@@ -229,7 +229,7 @@ export function ProjectsPage() {
                       }}
                       className="rounded-md border border-gray-600 px-2.5 py-1 text-xs text-gray-300 transition-colors hover:border-gray-500 hover:bg-gray-800 hover:text-stack-white disabled:opacity-50"
                     >
-                      Info
+                      {t('Info')}
                     </button>
                   </div>
                 </div>
@@ -245,9 +245,9 @@ export function ProjectsPage() {
           y={ctx.y}
           onClose={() => setCtx(null)}
           items={[
-            { label: 'Open project', onSelect: () => openProject(ctx.pack) },
+            { label: t('Open project'), onSelect: () => openProject(ctx.pack) },
             {
-              label: 'Rescan',
+              label: t('Rescan'),
               onSelect: () => {
                 setCtx(null);
                 handleRescan(ctx.pack);
@@ -255,7 +255,7 @@ export function ProjectsPage() {
             },
             { label: '—', disabled: true, onSelect: () => {} },
             {
-              label: 'Remove from library',
+              label: t('Remove from library'),
               danger: true,
               onSelect: () => {
                 setCtx(null);
@@ -306,7 +306,7 @@ function ProjectChips({
   if (meta?.deadline) parts.push(formatDeadline(meta.deadline));
   return (
     <div className="mono mt-0.5 truncate text-xs text-gray-500">
-      {parts.length > 0 ? parts.join(' · ') : `${assetCount.toLocaleString()} files`}
+      {parts.length > 0 ? parts.join(' · ') : t('{count} files', { count: assetCount.toLocaleString() })}
     </div>
   );
 }

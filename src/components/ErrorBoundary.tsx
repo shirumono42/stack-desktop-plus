@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { t } from '../i18n';
 
 interface Props {
   children: ReactNode;
@@ -32,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
           <div className="text-2xl">💥</div>
-          <div className="text-base font-semibold text-stack-white">Something went wrong</div>
+          <div className="text-base font-semibold text-stack-white">{t('Something went wrong')}</div>
           <pre className="max-w-lg overflow-auto rounded bg-gray-800 p-3 text-left text-xs text-red-400">
             {error.message}
           </pre>
@@ -40,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
             onClick={this.reset}
             className="rounded-md bg-stack-fire px-4 py-2 text-sm font-medium text-stack-black hover:opacity-90"
           >
-            Try again
+            {t('Try again')}
           </button>
         </div>
       );

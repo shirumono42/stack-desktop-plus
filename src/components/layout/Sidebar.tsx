@@ -5,6 +5,7 @@ import { SidebarNav, useVisibleNavItems } from './SidebarNav';
 import { useUiStore, MIN_WIDTH } from '../../stores/uiStore';
 import { useFilterStore } from '../../stores/filterStore';
 import { LogoIcon, LogoWordmark } from '../ui/Logo';
+import { t } from '../../i18n';
 
 /**
  * The desktop sidebar. Hidden below `md` — at phone width the same nav is
@@ -119,7 +120,7 @@ export function Sidebar() {
             setSidebarWidth(240);
           }}
           className="absolute right-0 top-0 h-full w-1 cursor-col-resize transition-colors hover:bg-stack-fire/40 active:bg-stack-fire/60"
-          title="Drag to expand · Double-click to expand"
+          title={t('Drag to expand · Double-click to expand')}
         />
       </aside>
     );
@@ -149,7 +150,7 @@ export function Sidebar() {
         onMouseDown={onMouseDown}
         onDoubleClick={() => setSidebarWidth(240)}
         className="absolute right-0 top-0 h-full w-1 cursor-col-resize transition-colors hover:bg-stack-fire/40 active:bg-stack-fire/60"
-        title="Drag to resize · Double-click to reset"
+        title={t('Drag to resize · Double-click to reset')}
       />
     </aside>
   );

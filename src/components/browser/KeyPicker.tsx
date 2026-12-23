@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../i18n';
 import {
   Dropdown,
   DropdownDivider,
@@ -21,8 +22,8 @@ const SHARP_ACCIDENTALS = [
 ];
 const NATURALS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const SCALES: Array<{ value: KeyScale; label: string }> = [
-  { value: 'major', label: 'Major' },
-  { value: 'minor', label: 'Minor' },
+  { value: 'major', label: t('Major') },
+  { value: 'minor', label: t('Minor') },
 ];
 
 /** Accidentals are stored in whichever spelling a pack used; the backend
@@ -74,13 +75,13 @@ export function KeyPicker() {
   const isActive = keys.length > 0 || scales.length > 0;
   const label = isActive
     ? keys.length === 1 && scales.length === 1
-      ? `${keys[0]} ${scales[0]}`
+      ? `${keys[0]} ${scales[0] === 'major' ? t('major') : t('minor')}`
       : keys.length === 1
         ? keys[0]
         : keys.length > 1
-          ? `${keys.length} keys`
-          : scales.map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(', ')
-    : 'Key';
+          ? t('{count} keys', { count: keys.length })
+          : scales.map((s) => SCALES.find((o) => o.value === s)?.label ?? s).join(', ')
+    : t('Key');
 
   return (
     <Dropdown label={label} active={isActive} minWidth={300}>
@@ -96,7 +97,7 @@ export function KeyPicker() {
               spelling === mode ? 'text-stack-white' : 'text-gray-500 hover:text-gray-300'
             }`}
           >
-            {mode === 'flat' ? 'Flat keys' : 'Sharp keys'}
+            {mode === 'flat' ? t('Flat keys') : t('Sharp keys')}
             {spelling === mode && (
               <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-stack-fire" />
             )}

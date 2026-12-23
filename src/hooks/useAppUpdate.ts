@@ -26,6 +26,10 @@ const INITIAL: UpdateState = {
   error: null,
 };
 
+// stack-desktop-plus has no release feed of its own. The configured feed is
+// upstream's, and installing from it would replace this fork with upstream.
+const UPDATES_ENABLED = false;
+
 /**
  * In-app updates. Checks the signed manifest on the latest GitHub release,
  * downloads in the background while the app stays usable, and relaunches only
@@ -36,7 +40,7 @@ export function useAppUpdate() {
   const [update, setUpdate] = useState<Update | null>(null);
 
   useEffect(() => {
-    if (!isTauri) return;
+    if (!isTauri || !UPDATES_ENABLED) return;
     let cancelled = false;
     check()
       .then((found) => {

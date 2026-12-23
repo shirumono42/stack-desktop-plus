@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { editorEngine } from '../../services/editorEngine';
 import { ArrowLeft2, ArrowRight2 } from '../ui/icons';
+import { t } from '../../i18n';
 
 /**
  * Numeric stepper for playback tempo. When the asset has a BPM, the value
@@ -18,7 +19,7 @@ export function BpmStepper({
   const setRate = (r: number) => editorEngine.setRate(Math.max(0.25, Math.min(2, r)));
   const hasBpm = assetBpm != null && assetBpm > 0;
   const value = hasBpm ? Math.round(assetBpm! * rate) : Number(rate.toFixed(2));
-  const label = hasBpm ? 'BPM' : 'Speed';
+  const label = hasBpm ? 'BPM' : t('Speed');
   const display = hasBpm ? String(value) : `${value.toFixed(2)}x`;
 
   const apply = (next: number) => {
@@ -41,7 +42,7 @@ export function BpmStepper({
       <button
         onMouseDown={(e) => { e.preventDefault(); stepDown(e.shiftKey); }}
         className="flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-gray-800 hover:text-stack-white"
-        aria-label="Decrease"
+        aria-label={t('Decrease')}
       >
         <ArrowLeft2 size={12} color="currentColor" variant="Linear" />
       </button>
@@ -63,7 +64,7 @@ export function BpmStepper({
           onClick={() => { setDraft(String(value)); setEditing(true); }}
           onDoubleClick={() => editorEngine.setRate(1)}
           className="mono h-6 w-16 rounded bg-gray-800 text-center text-sm font-medium text-stack-white hover:bg-gray-700"
-          title="Click to type · double-click to reset"
+          title={t('Click to type · double-click to reset')}
         >
           {display}
         </button>
@@ -71,7 +72,7 @@ export function BpmStepper({
       <button
         onMouseDown={(e) => { e.preventDefault(); stepUp(e.shiftKey); }}
         className="flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-gray-800 hover:text-stack-white"
-        aria-label="Increase"
+        aria-label={t('Increase')}
       >
         <ArrowRight2 size={12} color="currentColor" variant="Linear" />
       </button>

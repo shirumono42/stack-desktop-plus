@@ -7,6 +7,7 @@ import { DEFAULT_FILTERS, DEFAULT_SORT } from '../types';
 import { assetQueryKeys } from '../hooks/useAssets';
 import { useStacks, useStackAssets } from '../hooks/useStacks';
 import { useUiStore } from '../stores/uiStore';
+import { t } from '../i18n';
 
 const PAGE_SIZE = 100;
 const FAVORITES_FILTERS = { ...DEFAULT_FILTERS, favoritesOnly: true };
@@ -51,23 +52,25 @@ export function FavoritesPage() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-14 shrink-0 items-center border-b border-gray-700 px-6">
         <h2 className="text-lg font-bold text-stack-white">
-          {activeStack ? activeStack.name : 'Favorites'}
+          {activeStack ? activeStack.name : t('Favorites')}
         </h2>
         <div className="mono ml-auto text-xs text-gray-400">
-          {total.toLocaleString()} {total === 1 ? 'item' : 'items'}
+          {total === 1
+            ? t('{count} item', { count: total.toLocaleString() })
+            : t('{count} items', { count: total.toLocaleString() })}
         </div>
       </div>
       <FavoritesFolderStrip activeStackId={activeStackId} onSelect={handleSelectStack} />
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
         {isLoading && assets.length === 0 ? (
           <div className="flex h-full items-center justify-center text-gray-500">
-            Loading...
+            {t('Loading...')}
           </div>
         ) : assets.length === 0 ? (
           <div className="flex h-full items-center justify-center text-gray-500">
             {activeStack
-              ? 'This folder is empty. Drag a favorite sample here to add it.'
-              : 'No favorites yet. Heart a sample to add it here.'}
+              ? t('This folder is empty. Drag a favorite sample here to add it.')
+              : t('No favorites yet. Heart a sample to add it here.')}
           </div>
         ) : (
           <AssetGrid

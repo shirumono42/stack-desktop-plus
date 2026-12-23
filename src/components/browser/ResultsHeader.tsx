@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../i18n';
 import { useFilterStore } from '../../stores/filterStore';
 import { formatCount } from '../../utils/formatters';
 import { Shuffle } from '../ui/icons';
@@ -21,8 +22,9 @@ export function ResultsHeader({ resultCount }: ResultsHeaderProps) {
     <div className="flex items-center justify-between gap-2 border-b border-gray-700/50 bg-gray-900/50 px-3 py-2 sm:px-6 sm:py-3">
       {/* Left: Result count */}
       <span className="mono text-sm text-gray-500 whitespace-nowrap">
-        {formatCount(resultCount)}{' '}
-        {resultCount === 1 ? 'result' : 'results'}
+        {resultCount === 1
+          ? t('{count} result', { count: formatCount(resultCount) })
+          : t('{count} results', { count: formatCount(resultCount) })}
       </span>
 
       {/* Right: Sort dropdown */}
@@ -30,8 +32,8 @@ export function ResultsHeader({ resultCount }: ResultsHeaderProps) {
         <button
           onClick={handleShuffle}
           className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gray-600 bg-transparent text-gray-300 transition-colors hover:border-gray-500 hover:bg-gray-800 hover:text-stack-white md:h-8 md:w-8"
-          aria-label="Shuffle results"
-          title="Shuffle results"
+          aria-label={t('Shuffle results')}
+          title={t('Shuffle results')}
         >
           <Shuffle size={14} color="currentColor" variant="Linear" />
         </button>

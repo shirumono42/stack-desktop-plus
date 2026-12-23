@@ -1,5 +1,6 @@
 pub mod artwork_cleanup;
 pub mod audio_log;
+pub mod data_dir_check;
 pub mod genre_backfill;
 pub mod hasher;
 pub mod indexer;
@@ -14,7 +15,7 @@ pub mod watcher;
 
 pub use hasher::hash_file;
 pub use indexer::{IndexJob, Indexer, JobPriority};
-pub use playback::{MidiNote, PlaybackState, Player};
+pub use playback::{MidiNote, PlaybackState, Player, Ticket};
 pub use reconciler::Reconciler;
 pub use scanner::{ScannedFile, Scanner};
 pub use watcher::{FileWatcher, WatchEvent};

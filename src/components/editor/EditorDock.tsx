@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useUiStore } from '../../stores/uiStore';
+import { t } from '../../i18n';
 
 const DEFAULT_HEIGHT = 280;
 
@@ -59,14 +60,14 @@ export function EditorDock({ children }: { children: React.ReactNode }) {
       className="relative flex shrink-0 flex-col border-t border-gray-700 bg-stack-black"
       style={{ height: editorHeight }}
       role="region"
-      aria-label="Sample editor"
+      aria-label={t('Sample editor')}
     >
       <div
         onMouseDown={onMouseDown}
         onDoubleClick={() => setEditorHeight(DEFAULT_HEIGHT)}
         className="absolute left-0 right-0 top-0 z-10 h-1.5 -translate-y-1/2 cursor-row-resize transition-colors hover:bg-stack-fire/40 active:bg-stack-fire/60"
-        aria-label="Resize editor"
-        title="Drag to resize · double-click to reset"
+        aria-label={t('Resize editor')}
+        title={t('Drag to resize · double-click to reset')}
       />
       {children}
     </section>

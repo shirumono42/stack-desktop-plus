@@ -12,6 +12,14 @@ import { EditorControls } from "./EditorControls";
 import { EditorDock } from "./EditorDock";
 import { CloseCircle } from "../ui/icons";
 import { formatDuration, formatBpm, formatKey } from "../../utils/formatters";
+import { t, tNode } from "../../i18n";
+
+// Asset types the editor refuses, as named in that message.
+const OTHER_TYPE_LABELS: Record<string, string> = {
+  midi: t("midi"),
+  preset: t("preset"),
+  project: t("project"),
+};
 
 export function SampleEditor() {
   const editorAssetId = useUiStore((s) => s.editorAssetId);
@@ -170,7 +178,9 @@ export function SampleEditor() {
     return (
       <EditorDock>
         <div className="px-4 py-6 text-sm text-gray-400">
-          The editor only supports audio samples. Selected: <b>{asset.type}</b>.
+          {tNode("The editor only supports audio samples. Selected: {type}.", {
+            type: <b>{OTHER_TYPE_LABELS[asset.type] ?? asset.type}</b>,
+          })}
         </div>
       </EditorDock>
     );
@@ -190,7 +200,7 @@ export function SampleEditor() {
           </h2>
           <span className="mono text-xs text-gray-500">
             {formatDuration(asset.durationMs ?? null)}
-            {asset.bpm != null ? ` · ${formatBpm(asset.bpm)} BPM` : ""}
+            {asset.bpm != null ? ` · ${formatBpm(asset.bpm)} BPM` : "" /* i18n-ignore */}
             {asset.keyNote
               ? ` · ${formatKey(asset.keyNote, asset.keyScale)}`
               : ""}
@@ -201,14 +211,13 @@ export function SampleEditor() {
             {currentTime.toFixed(2)}s / {duration.toFixed(2)}s
           </span>
           <span className="text-[10px] text-gray-600 hidden lg:inline">
-            Click: seek · Shift-drag: loop · Del: cut region · Right-click:
-            tools · ⌘/Ctrl-scroll: zoom
+            {t("Click: seek · Shift-drag: loop · Del: cut region · Right-click: tools · ⌘/Ctrl-scroll: zoom")}
           </span>
           <button
             onClick={closeEditor}
             className="rounded p-1 text-gray-400 hover:bg-gray-800 hover:text-stack-white"
-            aria-label="Close editor"
-            title="Close (Esc)"
+            aria-label={t("Close editor")}
+            title={t("Close (Esc)")}
           >
             <CloseCircle size={18} color="currentColor" variant="Linear" />
           </button>

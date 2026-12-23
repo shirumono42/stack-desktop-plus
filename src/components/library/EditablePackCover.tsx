@@ -6,6 +6,7 @@ import {
 } from '../../hooks/usePacks';
 import { GalleryAdd, GalleryEdit } from '../ui/icons';
 import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
+import { t } from '../../i18n';
 
 interface Props {
   packRoot: string | null;
@@ -40,7 +41,7 @@ export function EditablePackCover({ packRoot, packName, size = 64 }: Props) {
   const uploadBlob = async (blob: Blob, fallbackName?: string) => {
     const mime = coerceMime({ type: blob.type, name: fallbackName });
     if (!ACCEPTED_MIME.has(mime)) {
-      const msg = `Unsupported image type: "${blob.type || 'unknown'}". Use PNG, JPG, or WebP.`;
+      const msg = t('Unsupported image type: "{type}". Use PNG, JPG, or WebP.', { type: blob.type || t('unknown') });
       console.warn(msg);
       window.alert(msg);
       return;
@@ -51,7 +52,7 @@ export function EditablePackCover({ packRoot, packName, size = 64 }: Props) {
       setImgError(false);
     } catch (err) {
       console.error('set_pack_artwork failed:', err);
-      window.alert(`Could not save artwork: ${String(err)}`);
+      window.alert(t('Could not save artwork: {error}', { error: String(err) }));
     }
   };
 
@@ -107,10 +108,10 @@ export function EditablePackCover({ packRoot, packName, size = 64 }: Props) {
   };
 
   const menuItems: ContextMenuItem[] = [
-    { label: 'Paste from clipboard', onSelect: () => void pasteFromClipboard() },
-    { label: 'Upload image…', onSelect: pickFile },
+    { label: t('Paste from clipboard'), onSelect: () => void pasteFromClipboard() },
+    { label: t('Upload image…'), onSelect: pickFile },
     {
-      label: 'Remove artwork',
+      label: t('Remove artwork'),
       onSelect: () => clearArtwork.mutate(),
       danger: true,
       disabled: !hasCover,
@@ -128,7 +129,7 @@ export function EditablePackCover({ packRoot, packName, size = 64 }: Props) {
         className={`group relative overflow-hidden rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-stack-fire disabled:opacity-50 ${
           isHot ? 'border-stack-fire' : 'border-transparent hover:border-gray-600'
         }`}
-        title="Click to paste from clipboard or upload an image"
+        title={t('Click to paste from clipboard or upload an image')}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
         onPaste={handlePasteEvent}

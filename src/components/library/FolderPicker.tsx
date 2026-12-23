@@ -5,6 +5,7 @@ import { FolderAdd } from '../ui/icons';
 import { libraryService } from '../../services/libraryService';
 import { packQueryKeys } from '../../hooks/usePacks';
 import { assetQueryKeys } from '../../hooks/useAssets';
+import { t } from '../../i18n';
 
 export function FolderPicker() {
   const qc = useQueryClient();
@@ -31,7 +32,7 @@ export function FolderPicker() {
       icon={<FolderAdd size={16} variant="Linear" color="currentColor" />}
       onClick={pickFolder}
     >
-      Add Folder
+      {t('Add Folder')}
     </Button>
   );
 }

@@ -24,6 +24,7 @@ pub mod editor;
 mod filter;
 mod output;
 mod synth;
+mod transport;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -41,6 +42,8 @@ use decode::Samples;
 use editor::Editor;
 use output::{Cmd, DeviceCmd, Shared};
 pub use synth::MidiNote;
+pub use transport::Ticket;
+use transport::TransportGate;
 
 /// Commands queued toward the audio thread before one is dropped.
 const CMD_QUEUE: usize = 64;
@@ -69,6 +72,10 @@ pub struct PlaybackState {
     pub duration_sec: f64,
     pub generation: u64,
     pub ended_generation: u64,
+    /// The newest browser transport command applied, and the one in force
+    /// when `ended_generation` ran out. See `Cmd::Mark`.
+    pub transport_seq: u64,
+    pub ended_seq: u64,
     pub device_name: String,
     pub device_rate: u32,
     pub device_failed: bool,
@@ -101,6 +108,8 @@ pub struct Player {
     /// The sample editor shares this output, and only one of them sounds at
     /// a time — opening the editor pauses the browser's playback anyway.
     editor: Editor,
+    /// Orders the browser transport's commands; see `transport`.
+    transport: TransportGate,
 }
 
 impl Player {
@@ -127,6 +136,7 @@ impl Player {
             current: Mutex::new(None),
             inflight: Mutex::new(HashSet::new()),
             inflight_done: Condvar::new(),
+            transport: TransportGate::new(),
         })
     }
 
@@ -203,21 +213,39 @@ impl Player {
     }
 
     /// Start `path` at `offset_sec`. Blocking: call it off the UI thread.
-    pub fn play(&self, path: PathBuf, offset_sec: f64) -> Result<PlaybackState> {
+    ///
+    /// With a ticket, a play that is already older than an accepted command
+    /// is refused, and one overtaken while it decoded is dropped rather than
+    /// sent — either way it answers `superseded`, which the frontend expects.
+    pub fn play(
+        &self,
+        path: PathBuf,
+        offset_sec: f64,
+        ticket: Option<Ticket>,
+    ) -> Result<PlaybackState> {
+        if !self.transport.admit(ticket) {
+            return Err(superseded());
+        }
         let samples = self.samples_for(&path)?;
         let rate = samples.rate.max(1);
         let start = (offset_sec.max(0.0) * f64::from(rate)) as usize;
         // An offset at or past the end means play it again, not play silence.
         let start = if start >= samples.frames() { 0 } else { start };
-        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
         let duration = samples.duration_secs();
 
-        self.send(Cmd::Play {
-            samples,
-            start_frame: start,
-            generation,
-        })?;
-        *self.current.lock() = Some((path, duration));
+        self.transport
+            .if_current(ticket, || -> Result<()> {
+                let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
+                self.send(Cmd::Play {
+                    samples,
+                    start_frame: start,
+                    generation,
+                })?;
+                self.mark(ticket)?;
+                *self.current.lock() = Some((path, duration));
+                Ok(())
+            })
+            .ok_or_else(superseded)??;
         Ok(self.state())
     }
 
@@ -231,7 +259,11 @@ impl Player {
         notes: &[MidiNote],
         duration_sec: f64,
         offset_sec: f64,
+        ticket: Option<Ticket>,
     ) -> Result<PlaybackState> {
+        if !self.transport.admit(ticket) {
+            return Err(superseded());
+        }
         let rate = self.device_rate()?;
         // Rendered from the top, then started partway in. Rendering from the
         // offset instead would make every reported position relative to it,
@@ -241,16 +273,23 @@ impl Player {
         // clipped out of existence.
         let samples = Arc::new(synth::render(notes, duration_sec, 0.0, rate));
         let start_frame = (offset_sec.max(0.0) * f64::from(rate)) as usize;
-        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
-        self.send(Cmd::Play {
-            samples,
-            start_frame,
-            generation,
-        })?;
-        // The piece's length, not the buffer's. The render runs past the
-        // end so the final notes decay instead of being cut off, and a
-        // progress bar that counted that tail would never reach its end.
-        *self.current.lock() = Some((PathBuf::from("<midi>"), duration_sec));
+        self.transport
+            .if_current(ticket, || -> Result<()> {
+                let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
+                self.send(Cmd::Play {
+                    samples,
+                    start_frame,
+                    generation,
+                })?;
+                self.mark(ticket)?;
+                // The piece's length, not the buffer's. The render runs past
+                // the end so the final notes decay instead of being cut off,
+                // and a progress bar that counted that tail would never reach
+                // its end.
+                *self.current.lock() = Some((PathBuf::from("<midi>"), duration_sec));
+                Ok(())
+            })
+            .ok_or_else(superseded)??;
         Ok(self.state())
     }
 
@@ -293,23 +332,53 @@ impl Player {
         self.samples_for(&path).map(|_| ())
     }
 
-    pub fn stop(&self) -> Result<()> {
-        *self.current.lock() = None;
-        self.send(Cmd::Stop)
+    /// A stale stop, pause, resume or seek is ignored rather than refused:
+    /// the command that overtook it already says what the user wants.
+    pub fn stop(&self, ticket: Option<Ticket>) -> Result<()> {
+        self.transport
+            .run(ticket, || {
+                *self.current.lock() = None;
+                self.send(Cmd::Stop)?;
+                self.mark(ticket)
+            })
+            .unwrap_or(Ok(()))
     }
 
-    pub fn pause(&self) -> Result<()> {
-        self.send(Cmd::Pause)
+    pub fn pause(&self, ticket: Option<Ticket>) -> Result<()> {
+        self.transport
+            .run(ticket, || {
+                self.send(Cmd::Pause)?;
+                self.mark(ticket)
+            })
+            .unwrap_or(Ok(()))
     }
 
-    pub fn resume(&self) -> Result<()> {
-        self.send(Cmd::Resume)
+    pub fn resume(&self, ticket: Option<Ticket>) -> Result<()> {
+        self.transport
+            .run(ticket, || {
+                self.send(Cmd::Resume)?;
+                self.mark(ticket)
+            })
+            .unwrap_or(Ok(()))
     }
 
-    pub fn seek(&self, position_sec: f64) -> Result<()> {
+    pub fn seek(&self, position_sec: f64, ticket: Option<Ticket>) -> Result<()> {
         let rate = self.shared.device_rate.load(Ordering::Acquire).max(1);
         let frame = (position_sec.max(0.0) * f64::from(rate)) as usize;
-        self.send(Cmd::Seek(frame))
+        self.transport
+            .run(ticket, || {
+                self.send(Cmd::Seek(frame))?;
+                self.mark(ticket)
+            })
+            .unwrap_or(Ok(()))
+    }
+
+    /// Queue the marker that says `ticket`'s command has been applied.
+    fn mark(&self, ticket: Option<Ticket>) -> Result<()> {
+        match ticket {
+            Some(t) => self.send(Cmd::Mark(t.seq)),
+            None => Ok(()),
+        }
     }
 
     pub fn set_volume(&self, volume: f32) -> Result<()> {
@@ -338,6 +407,12 @@ impl Player {
     }
 
     pub fn state(&self) -> PlaybackState {
+        // Read before anything else: whatever this says has been applied is
+        // then guaranteed to be reflected in the fields read after it, so a
+        // report is never labelled newer than the state it describes.
+        let transport_seq = self.shared.transport_seq.load(Ordering::Acquire);
+        let ended_generation = self.shared.ended.load(Ordering::Acquire);
+        let ended_seq = self.shared.ended_seq.load(Ordering::Acquire);
         let rate = self.shared.device_rate.load(Ordering::Acquire);
         let frame = self.shared.frame.load(Ordering::Acquire);
         let current = self.current.lock().clone();
@@ -352,7 +427,9 @@ impl Player {
             },
             duration_sec: current.map_or(0.0, |(_, d)| d),
             generation: self.generation.load(Ordering::Acquire),
-            ended_generation: self.shared.ended.load(Ordering::Acquire),
+            ended_generation,
+            transport_seq,
+            ended_seq,
             device_name: self.shared.device_name.lock().clone(),
             device_rate: rate,
             device_failed: self.shared.device_failed.load(Ordering::Acquire),
@@ -369,8 +446,187 @@ impl Player {
     }
 }
 
+fn superseded() -> StackError {
+    StackError::Other("superseded by a newer transport command".into())
+}
+
 fn drain_garbage(rx: &Receiver<Arc<Samples>>) {
     while rx.recv().is_ok() {
         // Dropped here, on purpose, off the realtime thread.
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use output::TestMixer;
+
+    const RATE: u32 = 48_000;
+
+    /// A player wired to a mixer the test drives by hand, with `path`
+    /// already decoded: two seconds of tone.
+    fn rig(path: &PathBuf) -> (Arc<Player>, TestMixer, Arc<Shared>) {
+        let shared = Arc::new(Shared::new());
+        shared.device_rate.store(RATE, Ordering::Release);
+        let (cmd_tx, cmd_rx) = bounded::<Cmd>(CMD_QUEUE);
+        let (device_tx, _device_rx) = bounded::<DeviceCmd>(1);
+        let player = Arc::new(Player {
+            editor: Editor::new(cmd_tx.clone(), shared.clone()),
+            cmd: cmd_tx,
+            device: device_tx,
+            shared: shared.clone(),
+            cache: Mutex::new(Cache::new()),
+            generation: AtomicU64::new(0),
+            current: Mutex::new(None),
+            inflight: Mutex::new(HashSet::new()),
+            inflight_done: Condvar::new(),
+            transport: TransportGate::new(),
+        });
+        cache_tone(&player, path, 2.0, 440.0);
+        let mixer = TestMixer::new(shared.clone(), cmd_rx, RATE);
+        (player, mixer, shared)
+    }
+
+    fn cache_tone(player: &Player, path: &PathBuf, seconds: f64, freq: f32) {
+        let frames = (f64::from(RATE) * seconds) as usize;
+        let mut data = Vec::with_capacity(frames * 2);
+        for f in 0..frames {
+            let v = (std::f32::consts::TAU * freq * f as f32 / RATE as f32).sin() * 0.8;
+            data.push(v);
+            data.push(v);
+        }
+        let mut cache = player.cache.lock();
+        cache.retune(RATE);
+        cache.insert(
+            path.clone(),
+            Arc::new(Samples {
+                data,
+                channels: 2,
+                rate: RATE,
+            }),
+        );
+    }
+
+    fn ticket(seq: u64) -> Option<Ticket> {
+        Some(Ticket { session: 1, seq })
+    }
+
+    fn position(shared: &Shared) -> f64 {
+        shared.frame.load(Ordering::Acquire) as f64 / f64::from(RATE)
+    }
+
+    /// Clicking the waveform while a sample plays sent `audio_stop` then
+    /// `audio_play`. They are separate IPC requests run as separate async
+    /// tasks, so the backend can receive them the other way round — and a
+    /// stop applied after the play silences the seek it was meant to prepare.
+    #[test]
+    fn a_stop_delivered_after_a_newer_play_does_not_silence_it() {
+        let path = PathBuf::from("seek.wav");
+        let (player, mut mixer, shared) = rig(&path);
+        player.play(path.clone(), 1.0, ticket(2)).unwrap();
+        player.stop(ticket(1)).unwrap();
+        let peak = mixer.drive(4);
+        assert!(peak > 0.1, "the seek was silenced, peak {peak}");
+        assert!(shared.playing.load(Ordering::Acquire), "playback stopped");
+        let at = position(&shared);
+        assert!((1.0..1.2).contains(&at), "playhead at {at}, wanted ~1.0");
+    }
+
+    /// Two clicks in quick succession: the second one is where the user
+    /// wants to be. Delivered out of order, the first one used to win.
+    #[test]
+    fn an_older_seek_delivered_late_does_not_move_the_playhead_back() {
+        let path = PathBuf::from("seek.wav");
+        let (player, mut mixer, shared) = rig(&path);
+        player.play(path.clone(), 1.5, ticket(2)).unwrap();
+        assert!(player.play(path.clone(), 0.25, ticket(1)).is_err());
+        mixer.drive(4);
+        let at = position(&shared);
+        assert!((1.5..1.7).contains(&at), "playhead at {at}, wanted ~1.5");
+    }
+
+    /// A stale play arriving after pause must not restart playback.
+    #[test]
+    fn a_stale_play_after_pause_keeps_playback_paused() {
+        let path = PathBuf::from("seek.wav");
+        let (player, mut mixer, shared) = rig(&path);
+        player.play(path.clone(), 0.5, ticket(1)).unwrap();
+        mixer.drive(2);
+        player.pause(ticket(3)).unwrap();
+        assert!(player.play(path.clone(), 1.0, ticket(2)).is_err());
+        let peak = mixer.drive(4);
+        assert_eq!(peak, 0.0, "stale play produced sound while paused");
+        assert!(!shared.playing.load(Ordering::Acquire), "playback unpaused");
+        assert_eq!(player.state().transport_seq, 3);
+    }
+
+    /// Seeking while paused updates the paused position without unpausing,
+    /// and a stale seek arriving late cannot drag it back.
+    #[test]
+    fn seeking_while_paused_respects_last_intent_and_stays_paused() {
+        let path = PathBuf::from("seek.wav");
+        let (player, mut mixer, shared) = rig(&path);
+        player.play(path.clone(), 0.2, ticket(1)).unwrap();
+        mixer.drive(2);
+        player.pause(ticket(2)).unwrap();
+        mixer.drive(1);
+        player.seek(1.4, ticket(4)).unwrap();
+        player.seek(0.3, ticket(3)).unwrap();
+        let peak = mixer.drive(2);
+        assert_eq!(peak, 0.0, "seek while paused should not produce sound");
+        assert!(!shared.playing.load(Ordering::Acquire), "seek unpaused playback");
+        let at = position(&shared);
+        assert!((1.39..1.41).contains(&at), "paused playhead at {at}, wanted ~1.4");
+        assert_eq!(player.state().transport_seq, 4);
+    }
+
+    /// Play followed immediately by pause in the same mixer drain must report
+    /// the play's start offset, not the previous voice's frame.
+    #[test]
+    fn play_followed_immediately_by_pause_reports_start_frame() {
+        let path = PathBuf::from("seek.wav");
+        let (player, mut mixer, shared) = rig(&path);
+        player.play(path.clone(), 1.8, ticket(1)).unwrap();
+        mixer.drive(2);
+        player.play(path.clone(), 0.4, ticket(2)).unwrap();
+        player.pause(ticket(3)).unwrap();
+        mixer.drive(1);
+        assert!(!shared.playing.load(Ordering::Acquire));
+        let at = position(&shared);
+        assert!((0.39..0.41).contains(&at), "playhead at {at}, wanted ~0.4");
+        assert_eq!(player.state().transport_seq, 3);
+    }
+
+    /// Switching tracks: a stale play for Track A must not overwrite Track B.
+    #[test]
+    fn a_stale_play_for_another_track_does_not_displace_current_track() {
+        let track_a = PathBuf::from("a.wav");
+        let track_b = PathBuf::from("b.wav");
+        let (player, mut mixer, _shared) = rig(&track_a);
+        cache_tone(&player, &track_b, 1.0, 880.0);
+
+        player.play(track_b.clone(), 0.5, ticket(2)).unwrap();
+        assert!(player.play(track_a.clone(), 0.1, ticket(1)).is_err());
+        mixer.drive(4);
+        let state = player.state();
+        assert_eq!(state.path.as_deref(), Some("b.wav"));
+        assert!(state.playing);
+        assert_eq!(state.transport_seq, 2);
+        assert!((0.5..0.7).contains(&state.position_sec));
+    }
+
+    /// When a voice runs to its end, `ended_seq` records the transport command
+    /// that was active when it ended.
+    #[test]
+    fn ended_seq_records_the_command_that_was_playing() {
+        let path = PathBuf::from("short.wav");
+        let (player, mut mixer, _shared) = rig(&path);
+        cache_tone(&player, &path, 0.05, 440.0);
+        player.play(path.clone(), 0.0, ticket(7)).unwrap();
+        mixer.drive(20);
+        let state = player.state();
+        assert!(!state.playing);
+        assert!(state.ended_generation > 0);
+        assert_eq!(state.ended_seq, 7);
     }
 }

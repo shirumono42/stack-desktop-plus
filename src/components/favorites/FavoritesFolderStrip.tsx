@@ -3,6 +3,7 @@ import { useStacks } from '../../hooks/useStacks';
 import { FolderCard } from './FolderCard';
 import { FolderCreateModal } from './FolderCreateModal';
 import { Heart, Add } from '../ui/icons';
+import { t } from '../../i18n';
 
 interface FavoritesFolderStripProps {
   activeStackId: string | null;
@@ -22,8 +23,8 @@ export function FavoritesFolderStrip({ activeStackId, onSelect }: FavoritesFolde
     <div className="flex items-start gap-2 overflow-x-auto overflow-y-hidden border-b border-gray-700 px-6 py-3">
       <button
         onClick={() => onSelect(null)}
-        aria-label="All favorites"
-        title="All favorites"
+        aria-label={t('All favorites')}
+        title={t('All favorites')}
         className={`flex h-[76px] w-20 shrink-0 items-center justify-center rounded-lg text-stack-fire transition-colors ${
           activeStackId === null ? 'bg-gray-800' : 'hover:bg-gray-800/60'
         }`}
@@ -34,8 +35,8 @@ export function FavoritesFolderStrip({ activeStackId, onSelect }: FavoritesFolde
       <button
         onClick={() => setShowCreateModal(true)}
         className="flex h-[76px] w-20 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-stack-fire/40 text-stack-fire transition-colors hover:border-stack-fire"
-        aria-label="New folder"
-        title="New folder"
+        aria-label={t('New folder')}
+        title={t('New folder')}
       >
         <Add size={22} color="currentColor" variant="Bold" />
       </button>

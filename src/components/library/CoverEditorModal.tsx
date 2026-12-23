@@ -5,6 +5,7 @@ import { usePackCover } from '../../hooks/usePackCover';
 import { useCoverUpload } from '../../hooks/useCoverUpload';
 import { useStackDropZoneStore } from '../../stores/stackDropZoneStore';
 import { CloseCircle, GalleryAdd, Copy, Trash } from '../ui/icons';
+import { t } from '../../i18n';
 
 interface Props {
   packRoot: string;
@@ -80,7 +81,7 @@ export function CoverEditorModal({ packRoot, packName, onClose }: Props) {
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
-      aria-label="Edit folder cover"
+      aria-label={t('Edit folder cover')}
     >
       <div
         ref={panelRef}
@@ -91,17 +92,17 @@ export function CoverEditorModal({ packRoot, packName, onClose }: Props) {
         <header className="flex items-center justify-between border-b border-gray-700/70 px-4 py-3">
           <div className="min-w-0">
             <h2 className="truncate text-sm font-semibold text-stack-white" title={packName}>
-              Cover · {packName}
+              {t('Cover · {name}', { name: packName })}
             </h2>
             <div className="mt-0.5 text-[11px] text-gray-500">
-              Paste (⌘V) · drop a file · fetch from URL
+              {t('Paste (⌘V) · drop a file · fetch from URL')}
             </div>
           </div>
           <button
             onClick={onClose}
             className="rounded p-1 text-gray-400 hover:bg-gray-800 hover:text-stack-white"
-            aria-label="Close"
-            title="Close (Esc)"
+            aria-label={t('Close')}
+            title={t('Close (Esc)')}
           >
             <CloseCircle size={18} color="currentColor" variant="Linear" />
           </button>
@@ -126,7 +127,7 @@ export function CoverEditorModal({ packRoot, packName, onClose }: Props) {
             ) : (
               <div className="flex flex-col items-center gap-2 text-gray-500">
                 <GalleryAdd size={32} color="currentColor" variant="Linear" />
-                <span className="text-xs">Drop an image here or paste</span>
+                <span className="text-xs">{t('Drop an image here or paste')}</span>
               </div>
             )}
             {up.working && (
@@ -138,7 +139,7 @@ export function CoverEditorModal({ packRoot, packName, onClose }: Props) {
 
           <div className="flex flex-col gap-2">
             <label className="text-[10px] uppercase tracking-widest text-gray-500">
-              Fetch from URL
+              {t('Fetch from URL')}
             </label>
             <div className="flex gap-2">
               <input
@@ -146,7 +147,7 @@ export function CoverEditorModal({ packRoot, packName, onClose }: Props) {
                 value={up.urlDraft}
                 onChange={(e) => up.setUrlDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); up.fetchFromUrl(); } }}
-                placeholder="https://…image.jpg or a page with og:image"
+                placeholder={t('https://…image.jpg or a page with og:image')}
                 className="min-w-0 flex-1 rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-sm text-stack-white placeholder:text-gray-600 focus:border-stack-fire focus:outline-none"
                 disabled={up.working}
               />
@@ -155,7 +156,7 @@ export function CoverEditorModal({ packRoot, packName, onClose }: Props) {
                 disabled={up.working || !up.urlDraft.trim()}
                 className="rounded-md border border-stack-fire/40 bg-stack-fire/10 px-3 py-1.5 text-xs font-semibold text-stack-fire hover:bg-stack-fire/20 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {up.busy === 'url' ? 'Fetching…' : 'Fetch'}
+                {up.busy === 'url' ? t('Fetching…') : t('Fetch')}
               </button>
             </div>
           </div>
@@ -167,7 +168,7 @@ export function CoverEditorModal({ packRoot, packName, onClose }: Props) {
               className="flex items-center gap-1.5 rounded-md border border-gray-700 px-3 py-1.5 text-xs text-gray-200 hover:border-stack-fire hover:text-stack-white disabled:opacity-40"
             >
               <GalleryAdd size={14} color="currentColor" variant="Linear" />
-              Upload file…
+              {t('Upload file…')}
             </button>
             <button
               onClick={up.pasteFromClipboard}
@@ -175,7 +176,7 @@ export function CoverEditorModal({ packRoot, packName, onClose }: Props) {
               className="flex items-center gap-1.5 rounded-md border border-gray-700 px-3 py-1.5 text-xs text-gray-200 hover:border-stack-fire hover:text-stack-white disabled:opacity-40"
             >
               <Copy size={14} color="currentColor" variant="Linear" />
-              Paste from clipboard
+              {t('Paste from clipboard')}
             </button>
             {coverUrl && (
               <button
@@ -184,7 +185,7 @@ export function CoverEditorModal({ packRoot, packName, onClose }: Props) {
                 className="ml-auto flex items-center gap-1.5 rounded-md border border-red-500/40 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-40"
               >
                 <Trash size={14} color="currentColor" variant="Linear" />
-                Remove
+                {t('Remove')}
               </button>
             )}
           </div>

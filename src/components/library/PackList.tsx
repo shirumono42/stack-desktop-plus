@@ -1,6 +1,7 @@
 import { usePacks } from '../../hooks/usePacks';
 import { useUiStore } from '../../stores/uiStore';
 import { PackItem } from './PackItem';
+import { t } from '../../i18n';
 
 export function PackList() {
   const { data: packs = [], isLoading } = usePacks();
@@ -11,11 +12,11 @@ export function PackList() {
   return (
     <div className="flex flex-col gap-1 p-3">
       <h3 className="mb-1 px-2 text-xs font-semibold uppercase tracking-widest text-gray-500">
-        Packs
+        {t('Packs')}
       </h3>
-      {isLoading && <div className="px-2 text-xs text-gray-500">Loading...</div>}
+      {isLoading && <div className="px-2 text-xs text-gray-500">{t('Loading...')}</div>}
       {!isLoading && packs.length === 0 && (
-        <div className="px-2 text-xs text-gray-500">No packs yet. Add a folder to start.</div>
+        <div className="px-2 text-xs text-gray-500">{t('No packs yet. Add a folder to start.')}</div>
       )}
       {packs.map((pack) => (
         <PackItem

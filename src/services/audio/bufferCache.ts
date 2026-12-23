@@ -10,7 +10,7 @@
  * survives a rebuild of the output.
  */
 
-import { convertFileSrc } from '@tauri-apps/api/core';
+import { fetchAudioPreview, sampleAudioUrl, WebAudioPreviewError, webAudioUsesDataSaver } from './webAudio';
 import {
   CACHE_MAX,
   CACHE_MAX_BYTES,
@@ -20,7 +20,11 @@ import {
 } from './constants';
 import { alog } from './diagnostics';
 
+// Keep each representation separate when the browser preference changes.
+const bufferKey = (path: string, saver = webAudioUsesDataSaver()) => JSON.stringify([path, saver]);
+
 type CacheEntry = {
+  path: string;
   buffer: AudioBuffer;
   lastUsed: number;
   /** What it weighs in memory. Float32 per channel, which is not the file size. */
@@ -61,12 +65,12 @@ export class BufferCache {
   }
 
   has(path: string): boolean {
-    return this.entries.has(path);
+    return this.entries.has(bufferKey(path));
   }
 
   /** The decoded buffer if it is in memory, marking it as just used. */
   get(path: string): AudioBuffer | null {
-    const entry = this.entries.get(path);
+    const entry = this.entries.get(bufferKey(path));
     if (!entry) return null;
     entry.lastUsed = Date.now();
     return entry.buffer;
@@ -84,7 +88,10 @@ export class BufferCache {
 
   /** Queue a background decode. No-op if cached, failed or already running. */
   prefetch(path: string): void {
-    if (this.entries.has(path) || this.decoding.has(path) || this.undecodable.has(path)) return;
+    // A hover or nearby row must not spend metered data (or occupy an encoder).
+    if (webAudioUsesDataSaver()) return;
+    const key = bufferKey(path, false);
+    if (this.entries.has(key) || this.decoding.has(key) || this.undecodable.has(key)) return;
     if (this.speculativeInFlight >= PREFETCH_CONCURRENCY) {
       if (!this.pending.includes(path)) this.pending.push(path);
       return;
@@ -105,7 +112,9 @@ export class BufferCache {
     while (this.speculativeInFlight < PREFETCH_CONCURRENCY) {
       const next = this.pending.shift();
       if (next === undefined) return;
-      if (this.entries.has(next) || this.decoding.has(next) || this.undecodable.has(next)) continue;
+      if (webAudioUsesDataSaver()) continue;
+      const key = bufferKey(next, false);
+      if (this.entries.has(key) || this.decoding.has(key) || this.undecodable.has(key)) continue;
       this.startSpeculative(next);
     }
   }
@@ -161,31 +170,35 @@ export class BufferCache {
   clearPaths(paths: string[]): number {
     let cleared = 0;
     for (const path of paths) {
-      // Also forget that it could not be decoded: the usual reason a path is
-      // cleared is that the file changed underneath, which is exactly the
-      // event that makes a previous failure stale.
-      this.undecodable.delete(path);
-      const entry = this.entries.get(path);
-      if (entry) {
-        this.bytes -= entry.bytes;
-        this.entries.delete(path);
-        cleared += 1;
+      // A changed asset invalidates both representations and any in-flight decode.
+      for (const saver of [false, true]) {
+        const key = bufferKey(path, saver);
+        this.undecodable.delete(key);
+        this.decoding.delete(key);
+        const entry = this.entries.get(key);
+        if (entry) {
+          this.bytes -= entry.bytes;
+          this.entries.delete(key);
+          cleared += 1;
+        }
       }
     }
     return cleared;
   }
 
   stats(): { size: number; maxSize: number; paths: string[] } {
-    return { size: this.entries.size, maxSize: CACHE_MAX, paths: [...this.entries.keys()] };
+    return { size: this.entries.size, maxSize: CACHE_MAX, paths: [...this.entries.values()].map((entry) => entry.path) };
   }
 
   private decode(path: string, urgent = false): Promise<AudioBuffer | null> {
-    const existing = this.decoding.get(path);
+    const saver = webAudioUsesDataSaver();
+    const key = bufferKey(path, saver);
+    const existing = this.decoding.get(key);
     if (existing) return existing;
 
-    if (this.undecodable.has(path)) return Promise.resolve(null);
+    if (this.undecodable.has(key)) return Promise.resolve(null);
 
-    const job = (async (): Promise<AudioBuffer | null> => {
+    const job = Promise.resolve().then(async (): Promise<AudioBuffer | null> => {
       // Timed in two halves, because they fail for different reasons and the
       // cure is different. Reading the file is the asset protocol and the
       // disk; turning it into audio is the CPU. A log that says only that a
@@ -193,18 +206,25 @@ export class BufferCache {
       // and that was the whole of the evidence behind "it plays late".
       const t0 = performance.now();
       try {
-        const res = await fetch(convertFileSrc(path));
-        if (!res.ok) {
-          alog('decode:fetch-failed', { path, status: res.status });
-          return null;
+        const url = sampleAudioUrl(path, saver);
+        let bytes: ArrayBuffer;
+        if (saver) {
+          bytes = await (await fetchAudioPreview(url)).arrayBuffer();
+        } else {
+          const res = await fetch(url);
+          if (!res.ok) {
+            alog('decode:fetch-failed', { path, status: res.status });
+            return null;
+          }
+          bytes = await res.arrayBuffer();
         }
-        const bytes = await res.arrayBuffer();
         const fetched = performance.now();
         const buffer = await this.decodeCtx().decodeAudioData(bytes);
+        if (this.decoding.get(key) !== job) return buffer;
         const decoded = performance.now();
         const weight = buffer.length * buffer.numberOfChannels * 4;
         this.evictIfNeeded(weight);
-        this.entries.set(path, { buffer, lastUsed: Date.now(), bytes: weight });
+        this.entries.set(key, { path, buffer, lastUsed: Date.now(), bytes: weight });
         this.bytes += weight;
         alog('decode:ok', {
           path,
@@ -222,15 +242,17 @@ export class BufferCache {
         // the whole thing off disk again to fail the same way. Seven full
         // reads of it in two and a half seconds, in a log that was supposed
         // to be about something else.
-        this.undecodable.add(path);
         alog('decode:error', { path, error: String(err) });
+        // Missing FFmpeg and network/cache failures can recover without a reload.
+        if (err instanceof WebAudioPreviewError) throw err;
+        if (this.decoding.get(key) === job) this.undecodable.add(key);
         return null;
       } finally {
-        this.decoding.delete(path);
+        if (this.decoding.get(key) === job) this.decoding.delete(key);
       }
-    })();
+    });
 
-    this.decoding.set(path, job);
+    this.decoding.set(key, job);
     return job;
   }
 

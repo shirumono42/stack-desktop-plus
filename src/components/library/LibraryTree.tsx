@@ -17,6 +17,7 @@ import {
   readPlaygroundMoves,
   type MovesMap,
 } from '../../utils/playgroundTree';
+import { t } from '../../i18n';
 
 export function LibraryTree() {
   const queryClient = useQueryClient();
@@ -184,18 +185,18 @@ export function LibraryTree() {
     <div className="flex flex-col gap-0.5 p-3" data-tree-path={PLAYGROUND_ROOT}>
       <div className="mb-1 flex items-center gap-2 px-2">
         <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-500">
-          Packs
+          {t('Packs')}
         </h3>
         {showPlaygroundBadge && (
           <span className="rounded bg-stack-fire/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-stack-fire">
-            Playground
+            {t('Playground')}
           </span>
         )}
       </div>
-      {isLoading && <div className="px-2 text-xs text-gray-500">Loading...</div>}
+      {isLoading && <div className="px-2 text-xs text-gray-500">{t('Loading...')}</div>}
       {!isLoading && roots.length === 0 && (
         <div className="px-2 text-xs text-gray-500">
-          No packs yet. Add a folder to start.
+          {t('No packs yet. Add a folder to start.')}
         </div>
       )}
       {roots.map((node) => (
@@ -222,7 +223,7 @@ export function LibraryTree() {
           className="pointer-events-none fixed z-[9999] rounded bg-stack-fire px-2 py-1 text-[11px] font-semibold text-black shadow-lg"
           style={{ left: dragPoint.x + 12, top: dragPoint.y + 12 }}
         >
-          Moving folder...
+          {t('Moving folder...')}
         </div>
       )}
     </div>
@@ -375,7 +376,7 @@ function TreeNodeView({
       <div
         ref={rowRef}
         data-tree-path={node.path}
-        className={`group flex w-full items-center gap-1.5 rounded-md text-left transition-colors ${
+        className={`group flex w-full items-center rounded-md text-left transition-colors ${
           isDropTarget
             ? 'bg-stack-fire/20 ring-1 ring-stack-fire/60 text-stack-white'
             : isSelected
@@ -384,21 +385,35 @@ function TreeNodeView({
               ? 'bg-stack-fire/10 text-stack-white'
               : 'text-gray-300 hover:bg-gray-800'
         }`}
-        style={{ paddingLeft: `${6 + depth * 12}px` }}
       >
+        {/* Only this zone expands or collapses on a single click. It runs from
+            the row's left edge up to the folder icon, indent and dot included,
+            so the small chevron doesn't have to be hit exactly. */}
         <button
           onClick={() => setOpen(!open)}
           disabled={!hasChildren}
-          className="flex h-6 w-5 shrink-0 items-center justify-center text-gray-500 disabled:opacity-0"
-          aria-label={open ? 'Collapse' : 'Expand'}
+          className={`flex shrink-0 items-center gap-1.5 self-stretch text-gray-500 enabled:hover:text-stack-white ${
+            color ? 'pr-2' : 'pr-1.5'
+          }`}
+          style={{ paddingLeft: `${6 + depth * 12}px` }}
+          aria-label={open ? t('Collapse {name}', { name: node.name }) : t('Expand {name}', { name: node.name })}
+          aria-expanded={hasChildren ? open : undefined}
         >
-          {hasChildren ? (
-            open ? (
-              <ArrowDown2 size={12} color="currentColor" variant="Linear" />
-            ) : (
-              <ArrowUp2 size={12} color="currentColor" variant="Linear" style={{ transform: 'rotate(90deg)' }} />
-            )
-          ) : null}
+          <span className="flex h-6 w-5 items-center justify-center">
+            {hasChildren ? (
+              open ? (
+                <ArrowDown2 size={12} color="currentColor" variant="Linear" />
+              ) : (
+                <ArrowUp2 size={12} color="currentColor" variant="Linear" style={{ transform: 'rotate(90deg)' }} />
+              )
+            ) : null}
+          </span>
+          {color && (
+            <span
+              className="block h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: color }}
+            />
+          )}
         </button>
         <div
           onClick={(e) => {
@@ -414,9 +429,6 @@ function TreeNodeView({
             }
             setSelectedPaths([node.path]);
             selectThisNode();
-            // Opening a folder should also reveal its children — no need to
-            // aim for the tiny arrow. Collapse stays on the arrow/double-click.
-            if (hasChildren && !open) setOpen(true);
           }}
           onDoubleClick={() => {
             if (hasChildren) setOpen(!open);
@@ -440,12 +452,6 @@ function TreeNodeView({
           }`}
           title={node.path}
         >
-          {color && (
-            <span
-              className="block h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-          )}
           <Icon
             size={13}
             color="currentColor"

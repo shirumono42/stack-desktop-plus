@@ -5,6 +5,7 @@ import { FolderAdd } from '../ui/icons';
 import { libraryService } from '../../services/libraryService';
 import { packQueryKeys } from '../../hooks/usePacks';
 import { assetQueryKeys } from '../../hooks/useAssets';
+import { t } from '../../i18n';
 
 export function ProjectFolderPicker() {
   const qc = useQueryClient();
@@ -13,7 +14,7 @@ export function ProjectFolderPicker() {
     const selected = await open({ 
       directory: true, 
       multiple: true,
-      title: 'Select Project Folders',
+      title: t('Select Project Folders'),
     });
     
     if (!selected) return;
@@ -37,7 +38,7 @@ export function ProjectFolderPicker() {
       icon={<FolderAdd size={16} variant="Linear" color="currentColor" />}
       onClick={pickProjectFolder}
     >
-      Add Project Folder
+      {t('Add Project Folder')}
     </Button>
   );
 }

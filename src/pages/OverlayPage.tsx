@@ -13,6 +13,7 @@ import { settingsService } from '../services/settingsService';
 import { applyTheme, patchCachedSettings } from '../hooks/useTheme';
 import type { Settings } from '../types';
 import { LogoWordmark } from '../components/ui/Logo';
+import { t } from '../i18n';
 
 export function OverlayPage() {
   const [page, setPage] = useState(1);
@@ -111,8 +112,8 @@ export function OverlayPage() {
             onMouseUp={(e) => e.stopPropagation()}
             disabled={!settings}
             className="no-drag inline-flex h-6 w-6 items-center justify-center rounded text-stack-white/90 transition-colors hover:bg-gray-800 hover:text-stack-white disabled:opacity-40"
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-label={theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
+            title={theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
           >
             {theme === 'dark' ? (
               <Sun size={16} color="currentColor" variant="Linear" />
@@ -134,8 +135,8 @@ export function OverlayPage() {
                 await win.hide();
               }
             }}
-            aria-label="Close overlay"
-            title="Close overlay"
+            aria-label={t('Close overlay')}
+            title={t('Close overlay')}
           >
             <CloseCircle size={16} color="currentColor" variant="Linear" />
           </button>
@@ -156,16 +157,16 @@ export function OverlayPage() {
               showKeyFilter
               showBpmFilter
               showFavoritesFilter
-              searchPlaceholder="Search and drag files to your DAW..."
+              searchPlaceholder={t('Search and drag files to your DAW...')}
             />
           </div>
           {isLoading && assets.length === 0 ? (
             <div className="flex h-full items-center justify-center text-stack-white">
-              Loading library...
+              {t('Loading library...')}
             </div>
           ) : assets.length === 0 ? (
             <div className="flex h-full items-center justify-center text-stack-white/90">
-              No results found
+              {t('No results found')}
             </div>
           ) : (
             <div className="min-h-0 overflow-x-hidden px-1 pb-1">
@@ -181,7 +182,7 @@ export function OverlayPage() {
             </div>
           )}
           <div className="border-t border-gray-700 px-3 py-2 text-[11px] text-stack-white/90">
-            Drag files from rows directly into your DAW
+            {t('Drag files from rows directly into your DAW')}
           </div>
         </div>
         <div className="no-drag pb-2">

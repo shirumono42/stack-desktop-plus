@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { ArrowUp2, CloseCircle, TickCircle, Warning2 } from '../ui/icons';
 import { UpdateActions } from './UpdateActions';
 import type { UpdateStage } from '../../hooks/useAppUpdate';
+import { t } from '../../i18n';
 
 interface UpdateModalProps {
   stage: UpdateStage;
@@ -43,12 +44,12 @@ export function UpdateModal({
 
   const subtitle =
     stage === 'ready'
-      ? `Version ${version} is installed`
+      ? t('Version {version} is installed', { version: String(version) })
       : currentVersion && version
         ? `${currentVersion} → ${version}`
         : version
-          ? `Version ${version}`
-          : 'Stack update';
+          ? t('Version {version}', { version })
+          : t('Stack update');
 
   return createPortal(
     <div
@@ -58,7 +59,7 @@ export function UpdateModal({
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="Update Stack"
+      aria-label={t('Update Stack')}
     >
       <div
         className="w-[min(480px,94vw)] overflow-hidden rounded-xl border border-gray-700 bg-stack-black shadow-2xl"
@@ -74,14 +75,14 @@ export function UpdateModal({
               <ArrowUp2 size={16} color="var(--color-stack-fire)" variant="Bold" />
             )}
             <div>
-              <h2 className="text-sm font-semibold text-stack-white">Update Stack</h2>
+              <h2 className="text-sm font-semibold text-stack-white">{t('Update Stack')}</h2>
               <p className="mono text-[11px] text-gray-500">{subtitle}</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="rounded p-1 text-gray-400 hover:bg-gray-800 hover:text-stack-white"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <CloseCircle size={18} color="currentColor" variant="Linear" />
           </button>
@@ -90,7 +91,7 @@ export function UpdateModal({
         <div className="flex flex-col gap-4 p-5">
           {stage === 'error' && (
             <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2.5">
-              <p className="text-xs font-medium text-red-300">The update did not install.</p>
+              <p className="text-xs font-medium text-red-300">{t('The update did not install.')}</p>
               {error && (
                 <p className="mono mt-1 break-all text-[11px] leading-relaxed text-red-300/70">
                   {error}
@@ -111,22 +112,21 @@ export function UpdateModal({
                 />
               </div>
               <p className="mono mt-2 text-[11px] text-gray-500">
-                {pct === null ? 'Downloading…' : `Downloading — ${pct}%`}
+                {pct === null ? t('Downloading…') : t('Downloading — {percent}%', { percent: pct })}
               </p>
             </div>
           )}
 
           {stage === 'ready' && (
             <p className="text-xs leading-relaxed text-gray-400">
-              Stack will close and reopen. Anything playing stops; your library and
-              settings are untouched.
+              {t('Stack will close and reopen. Anything playing stops; your library and settings are untouched.')}
             </p>
           )}
 
           {notes && stage !== 'error' && (
             <div className="min-w-0">
               <p className="mb-1.5 text-[10px] uppercase tracking-widest text-gray-500">
-                What's new
+                {t("What's new")}
               </p>
               <div className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-gray-700/70 bg-gray-900/60 px-3 py-2.5 text-xs leading-relaxed text-gray-300">
                 {notes}

@@ -31,7 +31,7 @@ pub fn lan_ip() -> Option<IpAddr> {
     None
 }
 
-fn url(host: &str, port: u16, token: &str) -> String {
+pub(super) fn url(host: &str, port: u16, token: &str) -> String {
     format!("http://{}:{}/?token={}", host, port, token)
 }
 
@@ -40,7 +40,7 @@ fn url(host: &str, port: u16, token: &str) -> String {
 /// The LAN URL carries a 64-character token, so it is far too long to type on
 /// a phone — pointing a camera at it is the only comfortable way in. Rendered
 /// server-side to avoid adding a QR library to the frontend bundle.
-fn qr_svg(target: &str) -> Option<String> {
+pub(super) fn qr_svg(target: &str) -> Option<String> {
     use qrcode::render::svg;
     use qrcode::{EcLevel, QrCode};
 

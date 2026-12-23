@@ -31,6 +31,8 @@ type BackendState = {
   durationSec: number;
   generation: number;
   endedGeneration: number;
+  transportSeq?: number;
+  endedSeq?: number;
   deviceName: string;
   deviceRate: number;
   deviceFailed: boolean;
@@ -39,6 +41,8 @@ type BackendState = {
 };
 
 type PrefetchAsset = { path: string; type: string; durationMs?: number | null };
+
+let nextSessionId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
 
 export class BackendEngine {
   onContextRestored: (() => void) | null = null;
@@ -63,6 +67,13 @@ export class BackendEngine {
   private raf: number | null = null;
   /** Paths the backend has already refused. */
   private failed = new Set<string>();
+  /**
+   * Monotonic transport ticket sent with every playback command so the backend
+   * can drop out-of-order IPC requests and tag pushed frames with the command
+   * they reflect.
+   */
+  private readonly session = nextSessionId++;
+  private seq = 0;
 
   /**
    * The silence watchdog, and the throttle on writing the ring out.
@@ -109,6 +120,7 @@ export class BackendEngine {
       durationSec: number;
       playing: boolean;
       editor: boolean;
+      seq?: number;
     }>(
       'stack://audio-position',
       ({ payload }) => {
@@ -116,6 +128,11 @@ export class BackendEngine {
         // Without this the editor's position moved the browser's transport
         // and reported the editor's duration as the current sample's.
         if (payload.editor) return;
+        // Ignore frames produced before the backend applied our latest
+        // transport command. Without this, an in-flight tick from the old
+        // voice drags the playhead back after a seek, restarts a paused
+        // transport, or stops a new play with an intermediate stop frame.
+        if (payload.seq !== undefined && payload.seq < this.seq) return;
         // The backend's own frame counter — the only playhead reading in this
         // engine that is observed rather than interpolated. `currentTime`
         // extrapolates from wall time and so advances whether or not a sound
@@ -131,13 +148,17 @@ export class BackendEngine {
       },
     );
 
-    await listen<{ editor: boolean }>('stack://audio-ended', ({ payload }) => {
-      if (payload.editor) return;
-      this.playing = false;
-      this.stopTicking(this.duration);
-      alog('backend:ended', { path: this.path });
-      this.onEnded?.();
-    });
+    await listen<{ generation?: number; editor: boolean; seq?: number }>(
+      'stack://audio-ended',
+      ({ payload }) => {
+        if (payload.editor) return;
+        if (payload.seq !== undefined && payload.seq < this.seq) return;
+        this.playing = false;
+        this.stopTicking(this.duration);
+        alog('backend:ended', { path: this.path });
+        this.onEnded?.();
+      },
+    );
 
     void this.refreshDevice();
   }
@@ -222,6 +243,11 @@ export class BackendEngine {
 
   // ─── Starting and stopping ─────────────────────────────────────────────
 
+  private nextTicket(): { session: number; seq: number } {
+    this.seq += 1;
+    return { session: this.session, seq: this.seq };
+  }
+
   /**
    * Start a sample.
    *
@@ -243,15 +269,14 @@ export class BackendEngine {
     // Asked and answered. Without this a bad file costs a round trip, a
     // full read and a probe on every press.
     if (this.failed.has(path)) return false;
+    const ticket = this.nextTicket();
     this.noteRequest(path);
     this.path = path;
     this.playing = true;
     this.mark = { position: offsetSec, at: performance.now() };
     this.startTicking();
-    void invoke<BackendState>('audio_play', { path, offsetSec })
+    void invoke<BackendState>('audio_play', { path, offsetSec, ...ticket })
       .then((state) => {
-        this.duration = state.durationSec;
-        this.onDuration?.(state.durationSec);
         // Every reply carries the device, so the snapshot costs nothing to
         // keep current. It used to be taken once at `bind()` and never
         // again — nothing outside this class calls `refreshDevice` — so
@@ -260,9 +285,17 @@ export class BackendEngine {
         // it. A device lost mid-session left the guard in `playBuffer`
         // permanently disarmed.
         this.adoptDevice(state);
+        if (ticket.seq !== this.seq) return;
+        this.duration = state.durationSec;
+        this.onDuration?.(state.durationSec);
         this.noteAudible(path, 'sync');
       })
       .catch((err) => {
+        // A newer transport command has already replaced this play (e.g. a
+        // subsequent seek, track switch, pause, or stop). Do not clobber the
+        // newer state or treat a normal supersession as a playback error.
+        const text = String(err);
+        if (ticket.seq !== this.seq || text.includes('superseded')) return;
         this.playing = false;
         this.stopTicking(0);
         // Logged once per path, and `onStartFailed` is deliberately not
@@ -276,7 +309,6 @@ export class BackendEngine {
         // of the session because the user happened to click while their
         // headphones were connecting. The path is retried next time; the
         // device is the thing that was broken, not the file.
-        const text = String(err);
         const isFileVerdict =
           text.includes('cannot be decoded') ||
           text.includes('no suitable format reader') ||
@@ -309,17 +341,24 @@ export class BackendEngine {
    */
   playMidi(notes: unknown[], durationSec: number, offsetSec = 0): boolean {
     if (this.device.failed) return false;
+    const ticket = this.nextTicket();
     this.path = '<midi>';
     this.playing = true;
     this.duration = durationSec;
     this.mark = { position: offsetSec, at: performance.now() };
     this.startTicking();
-    void invoke<BackendState>('audio_play_midi', { notes, durationSec, offsetSec })
-      .then(() => alog('backend:midi', { notes: notes.length, durationSec, offsetSec }))
+    void invoke<BackendState>('audio_play_midi', { notes, durationSec, offsetSec, ...ticket })
+      .then(() => {
+        if (ticket.seq === this.seq) {
+          alog('backend:midi', { notes: notes.length, durationSec, offsetSec });
+        }
+      })
       .catch((err) => {
+        const text = String(err);
+        if (ticket.seq !== this.seq || text.includes('superseded')) return;
         this.playing = false;
         this.stopTicking(0);
-        alog('backend:midi-failed', { error: String(err) });
+        alog('backend:midi-failed', { error: text });
         this.dumpLog('midi failed');
       });
     return true;
@@ -339,29 +378,34 @@ export class BackendEngine {
 
   pause(): number {
     const at = this.currentTime();
+    const ticket = this.nextTicket();
     this.playing = false;
     this.stopTicking(at);
-    void invoke('audio_pause').catch(() => {});
+    void invoke('audio_pause', ticket).catch(() => {});
     return at;
   }
 
   resume(): void {
+    const ticket = this.nextTicket();
     this.playing = true;
     this.mark = { position: this.mark.position, at: performance.now() };
     this.startTicking();
-    void invoke('audio_resume').catch(() => {});
+    void invoke('audio_resume', ticket).catch(() => {});
   }
 
   stop(): void {
+    const ticket = this.nextTicket();
     this.playing = false;
     this.path = null;
     this.stopTicking(0);
-    void invoke('audio_stop').catch(() => {});
+    void invoke('audio_stop', ticket).catch(() => {});
   }
 
   seek(positionSec: number): void {
+    const ticket = this.nextTicket();
     this.mark = { position: positionSec, at: performance.now() };
-    void invoke('audio_seek', { positionSec }).catch(() => {});
+    this.onTimeUpdate?.(positionSec);
+    void invoke('audio_seek', { positionSec, ...ticket }).catch(() => {});
   }
 
   setVolume(v: number): void {

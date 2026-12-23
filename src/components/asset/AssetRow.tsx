@@ -23,7 +23,9 @@ import { usePlayerStore } from "../../stores/playerStore";
 import { assetService } from "../../services/assetService";
 import { projectService } from "../../services/projectService";
 import { dragService } from "../../services/dragService";
+import { t } from "../../i18n";
 import {
+  formatAssetType,
   formatDuration,
   formatBpm,
   formatKey,
@@ -324,7 +326,7 @@ export const AssetRow = memo(function AssetRow({
   })();
 
   const categoryLabel =
-    [asset.instrument, asset.subtype].filter(Boolean).join(" · ") || asset.type;
+    [asset.instrument, asset.subtype].filter(Boolean).join(" · ") || formatAssetType(asset.type);
   const displayName =
     asset.type === "preset"
       ? asset.filename.replace(/\.[^.]+$/, "")
@@ -352,7 +354,7 @@ export const AssetRow = memo(function AssetRow({
   const menuItems: ContextMenuItem[] = useMemo(() => [
     // ── Selection ──
     {
-      label: isMultiSelected ? "Deselect" : "Select (add to bulk)",
+      label: isMultiSelected ? t("Deselect") : t("Select (add to bulk)"),
       onSelect: () => toggleSelection(asset.id),
     },
     { label: "—", disabled: true, onSelect: () => {} },
@@ -360,7 +362,7 @@ export const AssetRow = memo(function AssetRow({
     ...(canPlay
       ? [
           {
-            label: isActivePlaying ? "Stop" : isActive ? "Resume" : "Play",
+            label: isActivePlaying ? t("Stop") : isActive ? t("Resume") : t("Play"),
             onSelect: () =>
               togglePlay({ stopPropagation: () => {} } as React.MouseEvent),
           },
@@ -369,20 +371,20 @@ export const AssetRow = memo(function AssetRow({
     ...(canOpenInDaw
       ? [
           {
-            label: "Open in DAW",
+            label: t("Open in DAW"),
             onSelect: openInDaw,
           },
         ]
       : []),
     // ── Discovery ──
     {
-      label: "Find similar sounds",
+      label: t("Find similar sounds"),
       onSelect: () => useUiStore.getState().openDetail(asset.id),
       disabled: asset.type === "project",
     },
     // ── Favorites ──
     {
-      label: asset.isFavorite ? "Remove from favorites" : "Add to favorites",
+      label: asset.isFavorite ? t("Remove from favorites") : t("Add to favorites"),
       onSelect: () =>
         toggleFav({ stopPropagation: () => {} } as React.MouseEvent),
     },
@@ -390,34 +392,34 @@ export const AssetRow = memo(function AssetRow({
     { label: "—", disabled: true, onSelect: () => {} },
     // ── File operations ──
     {
-      label: "Copy file path",
+      label: t("Copy file path"),
       onSelect: () => navigator.clipboard.writeText(asset.path).catch(() => {}),
     },
     {
-      label: "Reveal in Finder",
+      label: t("Reveal in Finder"),
       onSelect: () => revealItemInDir(asset.path).catch(() => {}),
     },
     {
-      label: "Drag to DAW",
+      label: t("Drag to DAW"),
       onSelect: () =>
         dragService.startFileDrag([asset.path], { packRoot }).catch(() => {}),
     },
     // ── Navigation ──
     {
-      label: folderName ? `Go to ${folderName}` : "Go to folder",
+      label: folderName ? t("Go to {name}", { name: folderName }) : t("Go to folder"),
       onSelect: goToFolder,
       disabled: !assetFolder,
     },
     ...(packIsElsewhere
       ? [
           {
-            label: packName ? `Go to pack · ${packName}` : "Go to pack folder",
+            label: packName ? t("Go to pack · {name}", { name: packName }) : t("Go to pack folder"),
             onSelect: () => navigateTo(packRoot),
           },
         ]
       : []),
     {
-      label: "Open detail view",
+      label: t("Open detail view"),
       onSelect: () => onOpenDetail?.(asset),
       disabled: !onOpenDetail,
     },
@@ -432,7 +434,7 @@ export const AssetRow = memo(function AssetRow({
       },
     })),
     {
-      label: "New label\u2026",
+      label: t("New label…"),
       onSelect: () => setLabelModalOpen(true),
     },
   // `asset.userTags` is in here because the ticks are read from it: without
@@ -504,7 +506,7 @@ export const AssetRow = memo(function AssetRow({
         // sample from there. Auditioning from the top as well is the second
         // sound in issue #15. Select the row and stop — the audition has
         // happened, it just did not happen here.
-        if ((e.target as HTMLElement).closest('canvas[aria-label="Waveform"]')) {
+        if ((e.target as HTMLElement).closest('canvas[data-waveform]')) {
           onRowClick?.(index, e);
           return;
         }
@@ -548,7 +550,7 @@ export const AssetRow = memo(function AssetRow({
         <Checkbox
           checked={isMultiSelected}
           onChange={() => toggleSelection(asset.id)}
-          aria-label={isMultiSelected ? "Deselect sample" : "Select sample"}
+          aria-label={isMultiSelected ? t("Deselect sample") : t("Select sample")}
         />
       </div>
 
@@ -566,8 +568,8 @@ export const AssetRow = memo(function AssetRow({
             goToFolder();
           }}
           className="shrink-0 overflow-hidden rounded-md focus:outline-none focus:ring-1 focus:ring-stack-fire"
-          title={folderName ? `Go to ${folderName}` : "Go to folder"}
-          aria-label="Go to folder"
+          title={folderName ? t("Go to {name}", { name: folderName }) : t("Go to folder")}
+          aria-label={t("Go to folder")}
         >
           {showsDawIcon ? (
             <span
@@ -591,7 +593,7 @@ export const AssetRow = memo(function AssetRow({
                 ? "text-stack-fire"
                 : "text-gray-400 group-hover:text-stack-white"
             }`}
-            aria-label={isActivePlaying ? "Stop" : "Play"}
+            aria-label={isActivePlaying ? t("Stop") : t("Play")}
           >
             {isActivePlaying ? (
               <Stop size={14} variant="Linear" color="currentColor" />
@@ -608,8 +610,8 @@ export const AssetRow = memo(function AssetRow({
             className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md transition-colors ${
               "text-gray-400 group-hover:text-stack-fire"
             }`}
-            aria-label="Open project timeline"
-            title="Open project timeline"
+            aria-label={t("Open project timeline")}
+            title={t("Open project timeline")}
           >
             <Element3 size={14} variant="Linear" color="currentColor" />
           </button>
@@ -638,10 +640,10 @@ export const AssetRow = memo(function AssetRow({
             }`}
             title={
               asset.type === "project"
-                ? "Open project timeline"
+                ? t("Open project timeline")
                 : isDetailOpen
-                  ? "Close details"
-                  : "Show details"
+                  ? t("Close details")
+                  : t("Show details")
             }
             aria-expanded={isDetailOpen}
           >
@@ -782,7 +784,7 @@ export const AssetRow = memo(function AssetRow({
               ? "text-stack-fire"
               : "text-gray-600 hover:text-stack-white"
           }`}
-          aria-label={asset.isFavorite ? "Unfavorite" : "Favorite"}
+          aria-label={asset.isFavorite ? t("Unfavorite") : t("Favorite")}
         >
           {asset.isFavorite ? (
             <HeartAdd size={16} variant="Bulk" color="currentColor" />
@@ -806,7 +808,7 @@ export const AssetRow = memo(function AssetRow({
             openMenuAt(rect.left, rect.bottom);
           }}
           className="hidden sm:flex shrink-0 rounded-lg p-1.5 text-gray-600 opacity-0 transition-all group-hover:opacity-100 hover:bg-gray-700 hover:text-stack-white"
-          aria-label="More options"
+          aria-label={t("More options")}
         >
           <More size={18} variant="Linear" color="currentColor" />
         </button>

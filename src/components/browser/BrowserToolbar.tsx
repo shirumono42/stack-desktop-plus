@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { t } from '../../i18n';
 import {
   Dropdown,
   DropdownSection,
@@ -23,11 +24,11 @@ import type { AssetType } from '../../types';
 // ─── constants ────────────────────────────────────────────────────────────────
 
 const TYPES: Array<{ value: AssetType | 'all'; label: string }> = [
-  { value: 'all',     label: 'All'       },
-  { value: 'sample',  label: 'Samples'  },
-  { value: 'midi',    label: 'MIDI'     },
-  { value: 'preset',  label: 'Presets'  },
-  { value: 'project', label: 'Projects' },
+  { value: 'all',     label: t('All')      },
+  { value: 'sample',  label: t('Samples')  },
+  { value: 'midi',    label: 'MIDI'        },
+  { value: 'preset',  label: t('Presets')  },
+  { value: 'project', label: t('Projects') },
 ];
 
 // Pretty labels for known instrument values
@@ -143,7 +144,7 @@ function BpmDropdown() {
                 : 'text-gray-400 hover:text-stack-white'
             }`}
           >
-            {m}
+            {m === 'range' ? t('range') : t('exact')}
           </button>
         ))}
       </div>
@@ -155,7 +156,7 @@ function BpmDropdown() {
               <span className="mono text-sm font-medium text-stack-white">
                 {draftMin ?? BPM_MIN}
               </span>
-              <span className="text-xs text-gray-500">BPM range</span>
+              <span className="text-xs text-gray-500">{t('BPM range')}</span>
               <span className="mono text-sm font-medium text-stack-white">
                 {draftMax ?? BPM_MAX}
               </span>
@@ -210,7 +211,7 @@ function BpmDropdown() {
           <div className="flex items-center gap-3">
             <NumInput
               value={draftMin}
-              placeholder="Min"
+              placeholder={t('Min')}
               onChange={setDraftMin}
               onSubmit={() => {
                 save();
@@ -220,7 +221,7 @@ function BpmDropdown() {
             <span className="text-gray-500">–</span>
             <NumInput
               value={draftMax}
-              placeholder="Max"
+              placeholder={t('Max')}
               onChange={setDraftMax}
               onSubmit={() => {
                 save();
@@ -235,7 +236,7 @@ function BpmDropdown() {
             <div className="flex items-center gap-3">
               <NumInput
                 value={draftExact}
-                placeholder="e.g. 128"
+                placeholder={t('e.g. 128')}
                 onChange={setDraftExact}
                 onSubmit={() => {
                   save();
@@ -260,7 +261,7 @@ function BpmDropdown() {
           onClick={clear}
           className="rounded-lg px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-700 hover:text-stack-white transition-colors"
         >
-          Clear
+          {t('Clear')}
         </button>
         <button
           onClick={() => {
@@ -269,7 +270,7 @@ function BpmDropdown() {
           }}
           className="rounded-lg bg-stack-fire px-4 py-1.5 text-sm font-medium text-stack-black hover:opacity-90 transition-opacity"
         >
-          Apply
+          {t('Apply')}
         </button>
       </DropdownActions>
         </>
@@ -288,8 +289,8 @@ function InstrumentDropdown() {
 
   return (
     <FacetDropdown
-      title="Instrument"
-      plural="instruments"
+      title={t('Instrument')}
+      plural={t('instruments')}
       options={facets?.instruments ?? []}
       selected={instruments}
       onToggle={toggleInstrument}
@@ -307,8 +308,8 @@ function GenreDropdown() {
 
   return (
     <FacetDropdown
-      title="Genre"
-      plural="genres"
+      title={t('Genre')}
+      plural={t('genres')}
       options={facets?.genres ?? []}
       selected={genres}
       onToggle={toggleGenre}
@@ -326,7 +327,7 @@ export function BrowserToolbar({
   showTypeTabs = true,
   showKeyFilter = true,
   showBpmFilter = true,
-  searchPlaceholder = 'Search samples, packs, instruments…',
+  searchPlaceholder = t('Search samples, packs, instruments…'),
   showSearch = false,
   showLoopTypeFilter = true,
   showLabelFilter = true,
@@ -448,7 +449,7 @@ export function BrowserToolbar({
             ) : (
               <Heart size={14} variant="Linear" color="currentColor" />
             )}
-            Favorites
+            {t('Favorites')}
           </button>
         )}
 
@@ -472,7 +473,7 @@ export function BrowserToolbar({
             }}
             className="shrink-0 whitespace-nowrap px-1 text-sm text-gray-500 transition-colors hover:text-stack-white"
           >
-            Clear all
+            {t('Clear all')}
           </button>
         )}
 

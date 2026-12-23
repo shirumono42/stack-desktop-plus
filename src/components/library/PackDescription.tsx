@@ -3,6 +3,7 @@ import {
   usePackDescription,
   useSetPackDescription,
 } from '../../hooks/usePacks';
+import { t } from '../../i18n';
 
 interface Props {
   packRoot: string | null;
@@ -11,7 +12,7 @@ interface Props {
 
 export function PackDescription({
   packRoot,
-  placeholder = 'Add a description for this pack…',
+  placeholder = t('Add a description for this pack…'),
 }: Props) {
   const { data: remote = '' } = usePackDescription(packRoot);
   const save = useSetPackDescription(packRoot);

@@ -4,6 +4,7 @@ import { FolderColorPicker } from './FolderColorPicker';
 import { CloseCircle } from '../ui/icons';
 import { DEFAULT_FOLDER_COLOR } from '../../utils/colorUtils';
 import { useCreateStack, useSetStackColor } from '../../hooks/useStacks';
+import { t } from '../../i18n';
 
 interface FolderCreateModalProps {
   onClose: () => void;
@@ -41,19 +42,19 @@ export function FolderCreateModal({ onClose, onCreated }: FolderCreateModalProps
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
-      aria-label="Create folder"
+      aria-label={t('Create folder')}
     >
       <div
         className="w-[min(420px,94vw)] overflow-hidden rounded-lg border border-gray-700 bg-stack-black shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-gray-700/70 px-4 py-3">
-          <h2 className="text-sm font-semibold text-stack-white">New folder</h2>
+          <h2 className="text-sm font-semibold text-stack-white">{t('New folder')}</h2>
           <button
             onClick={onClose}
             className="rounded p-1 text-gray-400 hover:bg-gray-800 hover:text-stack-white"
-            aria-label="Close"
-            title="Close (Esc)"
+            aria-label={t('Close')}
+            title={t('Close (Esc)')}
           >
             <CloseCircle size={18} color="currentColor" variant="Linear" />
           </button>
@@ -65,19 +66,19 @@ export function FolderCreateModal({ onClose, onCreated }: FolderCreateModalProps
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] uppercase tracking-widest text-gray-500">Name</label>
+            <label className="text-[10px] uppercase tracking-widest text-gray-500">{t('Name')}</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') commit(); }}
-              placeholder="Folder name"
+              placeholder={t('Folder name')}
               className="rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-sm text-stack-white focus:border-stack-fire focus:outline-none"
               autoFocus
             />
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] uppercase tracking-widest text-gray-500">Color</label>
+            <label className="text-[10px] uppercase tracking-widest text-gray-500">{t('Color')}</label>
             <FolderColorPicker color={color} onChange={setColor} />
           </div>
 
@@ -87,7 +88,7 @@ export function FolderCreateModal({ onClose, onCreated }: FolderCreateModalProps
               disabled={!name.trim()}
               className="rounded-md bg-stack-fire px-4 py-1.5 text-xs font-semibold text-stack-black hover:bg-stack-fire/90 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Create folder
+              {t('Create folder')}
             </button>
           </div>
         </div>

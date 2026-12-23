@@ -1,5 +1,6 @@
 import { usePlayerStore } from "../../stores/playerStore";
 import { Play, Stop } from "../ui/icons";
+import { t } from "../../i18n";
 
 export function PlaybackControls() {
   const currentAsset = usePlayerStore((s) => s.currentAsset);
@@ -16,7 +17,7 @@ export function PlaybackControls() {
         disabled={disabled}
         onClick={() => (isPlaying ? pause() : resume())}
         className="flex h-9 w-9 items-center justify-center rounded-full bg-stack-fire text-stack-black transition-opacity disabled:opacity-30"
-        aria-label={isPlaying ? "Pause" : "Play"}
+        aria-label={isPlaying ? t("Pause") : t("Play")}
       >
         {isPlaying ? (
           <Stop size={18} variant="Bold" color="currentColor" />
@@ -28,7 +29,7 @@ export function PlaybackControls() {
         disabled={disabled}
         onClick={stop}
         className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-700 text-gray-300 hover:bg-gray-600 disabled:opacity-30"
-        aria-label="Stop"
+        aria-label={t("Stop")}
       >
         <Stop size={18} variant="Bold" color="currentColor" />
       </button>

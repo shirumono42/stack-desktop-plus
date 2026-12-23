@@ -77,6 +77,11 @@ pub struct Settings {
     /// Port the embedded HTTP server listens on.
     #[serde(default = "default_web_access_port")]
     pub web_access_port: u16,
+    /// Allow devices on the user's Tailscale tailnet. Arms token auth even
+    /// while bound to loopback, because Tailscale Serve proxies tailnet
+    /// requests in through 127.0.0.1. Never changes Tailscale's own config.
+    #[serde(default)]
+    pub web_access_tailscale: bool,
 }
 
 impl Default for Settings {
@@ -104,6 +109,7 @@ impl Default for Settings {
             web_access_enabled: true,
             web_access_lan: false,
             web_access_port: DEFAULT_WEB_ACCESS_PORT,
+            web_access_tailscale: false,
         }
     }
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '../i18n';
 import { useAssets, PAGE_SIZE } from '../hooks/useAssets';
 import { AssetGrid } from '../components/asset/AssetGrid';
 import { AssetColumnHeader } from '../components/asset/AssetColumnHeader';
@@ -107,7 +108,7 @@ export function BrowserPage() {
         {assets.length > 0 && <ResultsHeader resultCount={totalCount} />}
         {isLoading && assets.length === 0 ? (
           <div className="flex h-full items-center justify-center text-gray-500">
-            Loading library...
+            {t('Loading library...')}
           </div>
         ) : assets.length === 0 ? (
           <EmptyState viewType={viewType} />
@@ -133,13 +134,13 @@ export function BrowserPage() {
 function EmptyState({ viewType }: { viewType: 'sample' | 'midi' | 'preset' | 'project' | 'favorites' }) {
   const noun =
     viewType === 'sample'
-      ? 'samples'
+      ? t('samples')
       : viewType === 'midi'
-        ? 'MIDI files'
+        ? t('MIDI files')
         : viewType === 'preset'
-          ? 'presets'
+          ? t('presets')
           : viewType === 'project'
-            ? 'project files'
-            : 'files';
+            ? t('project files')
+            : t('files');
   return <NoResults noun={noun} />;
 }

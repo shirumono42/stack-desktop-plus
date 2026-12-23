@@ -8,6 +8,7 @@ import {
   zoomOut,
   zoomReset,
 } from '../../utils/appZoom';
+import { t } from '../../i18n';
 
 /**
  * Interface scale, with the same three controls the keyboard has.
@@ -33,17 +34,17 @@ export function ZoomSetting() {
 
   return (
     <SettingRow
-      label="Interface scale"
-      description="Makes everything bigger, not just the text. Cmd/Ctrl + and Cmd/Ctrl - do the same from anywhere in the app, Cmd/Ctrl 0 goes back to 100%."
+      label={t('Interface scale')}
+      description={t('Makes everything bigger, not just the text. Cmd/Ctrl + and Cmd/Ctrl - do the same from anywhere in the app, Cmd/Ctrl 0 goes back to 100%.')}
     >
       <div className="flex items-center gap-2">
-        <button className={btn} onClick={() => setZoom(zoomOut())} aria-label="Smaller">
+        <button className={btn} onClick={() => setZoom(zoomOut())} aria-label={t('Smaller')}>
           <span className="text-base leading-none">−</span>
         </button>
         <span className="mono w-14 text-center text-xs text-gray-300">
           {Math.round(zoom * 100)}%
         </span>
-        <button className={btn} onClick={() => setZoom(zoomIn())} aria-label="Bigger">
+        <button className={btn} onClick={() => setZoom(zoomIn())} aria-label={t('Bigger')}>
           <span className="text-base leading-none">+</span>
         </button>
         {/* The percentage used to be the reset button, which is no affordance
@@ -55,9 +56,9 @@ export function ZoomSetting() {
             disabled:hover:text-gray-400"
           onClick={() => setZoom(zoomReset())}
           disabled={zoom === DEFAULT_ZOOM}
-          title="Back to 100%"
+          title={t('Back to 100%')}
         >
-          Reset
+          {t('Reset')}
         </button>
       </div>
     </SettingRow>

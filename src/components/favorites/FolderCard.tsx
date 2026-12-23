@@ -5,6 +5,7 @@ import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
 import { FolderSettingsModal } from './FolderSettingsModal';
 import { useDeleteStack } from '../../hooks/useStacks';
 import { useStackDropZoneStore } from '../../stores/stackDropZoneStore';
+import { t } from '../../i18n';
 
 interface FolderCardProps {
   stack: Stack;
@@ -30,10 +31,10 @@ export function FolderCard({ stack, isActive, onOpen }: FolderCardProps) {
   }, [stack.id, registerZone, unregisterZone]);
 
   const menuItems: ContextMenuItem[] = [
-    { label: 'Folder settings…', onSelect: () => setShowSettings(true) },
+    { label: t('Folder settings…'), onSelect: () => setShowSettings(true) },
     { label: '—', disabled: true, onSelect: () => {} },
     {
-      label: 'Delete folder',
+      label: t('Delete folder'),
       danger: true,
       onSelect: () => deleteStack.mutate(stack.id),
     },

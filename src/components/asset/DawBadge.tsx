@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { Badge } from '../ui/Badge';
 import { DawIcon, hasDawIcon } from './DawIcon';
 import type { ProjectMeta } from '../../types/asset';
@@ -40,7 +41,7 @@ const DAW_ABBREVIATIONS: Record<string, string> = {
 };
 
 export function DawBadge({ meta, className }: DawBadgeProps) {
-  const daw = meta.daw || 'Unknown DAW';
+  const daw = meta.daw || t('Unknown DAW');
   const abbreviation = DAW_ABBREVIATIONS[daw] || daw;
   const colorClass = DAW_COLORS[daw] || 'bg-gray-500/10 text-gray-400 border-gray-500/20';
   const title = `${daw}${meta.version ? ` ${meta.version}` : ''}`;

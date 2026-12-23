@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowUp2, Refresh, TickCircle, Warning2 } from '../ui/icons';
 import { useAppUpdate } from '../../hooks/useAppUpdate';
 import { UpdateModal } from './UpdateModal';
+import { t } from '../../i18n';
 
 /**
  * In-app update control. Downloads in the background while the app stays
@@ -50,28 +51,28 @@ export function UpdateBadge() {
               className="animate-spin"
             />
           ),
-          label: pct === null ? 'Updating' : `${pct}%`,
-          hint: `Downloading Stack ${version ?? ''}`.trim(),
+          label: pct === null ? t('Updating') : `${pct}%`,
+          hint: t('Downloading Stack {version}', { version: version ?? '' }).trim(),
         }
       : stage === 'ready'
         ? {
             className: fire,
             icon: <TickCircle size={11} color="currentColor" variant="Bold" />,
-            label: 'Restart',
-            hint: `Stack ${version ?? ''} is installed — restart to finish`.trim(),
+            label: t('Restart'),
+            hint: t('Stack {version} is installed — restart to finish', { version: version ?? '' }).trim(),
           }
         : stage === 'error'
           ? {
               className: red,
               icon: <Warning2 size={11} color="currentColor" variant="Bulk" />,
-              label: 'Failed',
-              hint: error ?? 'The update did not install',
+              label: t('Failed'),
+              hint: error ?? t('The update did not install'),
             }
           : {
               className: fire,
               icon: <ArrowUp2 size={11} color="currentColor" variant="Bold" />,
-              label: 'Update',
-              hint: `Stack ${version ?? ''} is available`.trim(),
+              label: t('Update'),
+              hint: t('Stack {version} is available', { version: version ?? '' }).trim(),
             };
 
   return (

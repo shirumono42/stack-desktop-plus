@@ -1,19 +1,20 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { t } from '../../i18n';
 import { useFilterStore } from '../../stores/filterStore';
 import { ArrowSwapVertical } from '../ui/icons';
 import type { SortField } from '../../types';
 
 const SORT_FIELDS: Array<{ field: SortField; label: string }> = [
-  { field: 'relevance', label: 'Relevance' },
-  { field: 'mostRecent', label: 'Most Recent' },
-  { field: 'mostUsed', label: 'Most Used' },
-  { field: 'filename', label: 'Name' },
+  { field: 'relevance', label: t('Relevance') },
+  { field: 'mostRecent', label: t('Most Recent') },
+  { field: 'mostUsed', label: t('Most Used') },
+  { field: 'filename', label: t('Name') },
   { field: 'bpm',      label: 'BPM' },
-  { field: 'key',      label: 'Key' },
-  { field: 'duration', label: 'Length' },
-  { field: 'pack',     label: 'Pack' },
-  { field: 'added',    label: 'Date Added' },
+  { field: 'key',      label: t('Key') },
+  { field: 'duration', label: t('Length') },
+  { field: 'pack',     label: t('Pack') },
+  { field: 'added',    label: t('Date Added') },
 ];
 
 // Recency/usage fields read naturally newest/most first; the rest A→Z, low→high.
@@ -34,7 +35,7 @@ export function SortDropdown() {
   // moment between emptying the box and the store restoring the old sort.
   const fields = hasQuery ? SORT_FIELDS : SORT_FIELDS.filter((f) => f.field !== 'relevance');
   const currentLabel =
-    SORT_FIELDS.find((f) => f.field === sort.field)?.label ?? 'Sort';
+    SORT_FIELDS.find((f) => f.field === sort.field)?.label ?? t('Sort');
 
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);

@@ -6,6 +6,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { useFilterStore } from '../../stores/filterStore';
 import { LogoWordmark } from '../ui/Logo';
 import { CloseCircle } from '../ui/icons';
+import { t } from '../../i18n';
 
 /**
  * Off-canvas nav drawer for phone width (`md` and below). Always mounted so
@@ -62,7 +63,7 @@ export function MobileSidebar() {
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Library navigation"
+        aria-label={t('Library navigation')}
         className={`fixed inset-y-0 left-0 z-50 flex w-[82vw] max-w-[320px] flex-col border-r border-gray-700 bg-gray-900 shadow-2xl transition-transform duration-200 ease-out ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -72,7 +73,7 @@ export function MobileSidebar() {
           <button
             onClick={() => setOpen(false)}
             className="-mr-2 flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-800 hover:text-stack-white"
-            aria-label="Close navigation"
+            aria-label={t('Close navigation')}
           >
             <CloseCircle size={20} color="currentColor" variant="Linear" />
           </button>

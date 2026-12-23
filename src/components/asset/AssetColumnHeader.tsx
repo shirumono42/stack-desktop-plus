@@ -10,6 +10,7 @@
  */
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { t } from '../../i18n';
 import { useSelectionStore } from '../../stores/selectionStore';
 import { useColumnPrefs } from '../../hooks/useColumnPrefs';
 import { Checkbox } from '../ui/Checkbox';
@@ -80,7 +81,7 @@ export function AssetColumnHeader({
         e.preventDefault();
         setMenu({ x: e.clientX, y: e.clientY });
       }}
-      title="Drag an edge to resize, right-click to choose columns"
+      title={t('Drag an edge to resize, right-click to choose columns')}
     >
       {/* ── CHECKBOX: select-all ── */}
       <div
@@ -90,7 +91,7 @@ export function AssetColumnHeader({
           checked={allSelected}
           indeterminate={someSelected}
           onChange={handleSelectAll}
-          aria-label={allSelected ? 'Deselect all on page' : 'Select all on page'}
+          aria-label={allSelected ? t('Deselect all on page') : t('Select all on page')}
         />
       </div>
 
@@ -101,7 +102,7 @@ export function AssetColumnHeader({
       >
         {/* Spacer for artwork + play + gaps — must track AssetRow's geometry */}
         <div style={{ width: compact ? 28 + 24 + 20 : 42 + 32 + 20 }} className="shrink-0" />
-        <span className={LABEL_CLS}>Filename</span>
+        <span className={LABEL_CLS}>{t('Filename')}</span>
         <ColumnResizeHandle col="name" />
       </div>
 
@@ -120,7 +121,7 @@ export function AssetColumnHeader({
                 className="hidden lg:flex flex-1 min-w-0 overflow-hidden items-center justify-center"
               >
                 <span className={LABEL_CLS}>
-                  {viewType === 'midi' ? 'MIDI' : viewType === 'favorites' ? 'Preview' : 'Waveform'}
+                  {viewType === 'midi' ? 'MIDI' : viewType === 'favorites' ? t('Preview') : t('Waveform')}
                 </span>
               </div>
             )}
@@ -129,13 +130,13 @@ export function AssetColumnHeader({
                 className="relative hidden shrink-0 text-right sm:block"
                 style={cellWidthStyle('time')}
               >
-                <span className={MONO_CLS}>Time</span>
+                <span className={MONO_CLS}>{t('Time')}</span>
                 <ColumnResizeHandle col="time" />
               </div>
             )}
             {showKeyBadge && (
               <div className="relative shrink-0 text-center" style={cellWidthStyle('key')}>
-                <span className={MONO_CLS}>Key</span>
+                <span className={MONO_CLS}>{t('Key')}</span>
                 <ColumnResizeHandle col="key" />
               </div>
             )}
@@ -150,17 +151,17 @@ export function AssetColumnHeader({
 
         {viewType === 'preset' && (
           <div className="flex flex-1 items-center justify-end pr-2">
-            <span className={LABEL_CLS}>Plugin</span>
+            <span className={LABEL_CLS}>{t('Plugin')}</span>
           </div>
         )}
 
         {viewType === 'project' && (
           <>
             <div className="flex flex-1 items-center justify-center">
-              <span className={LABEL_CLS}>DAW</span>
+              <span className={LABEL_CLS}>DAW</span>{/* i18n-ignore */}
             </div>
             <div className="relative shrink-0 text-right" style={cellWidthStyle('date')}>
-              <span className={MONO_CLS}>Date</span>
+              <span className={MONO_CLS}>{t('Date')}</span>
               <ColumnResizeHandle col="date" />
             </div>
           </>
@@ -170,7 +171,7 @@ export function AssetColumnHeader({
       {/* ── FOLDER: optional path column ── */}
       {showFolderColumn && (
         <div className="relative hidden shrink-0 xl:block" style={cellWidthStyle('folder')}>
-          <span className={LABEL_CLS}>Folder</span>
+          <span className={LABEL_CLS}>{t('Folder')}</span>
           <ColumnResizeHandle col="folder" />
         </div>
       )}

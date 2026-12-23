@@ -2,6 +2,7 @@ import { usePlayerStore } from '../../stores/playerStore';
 import { useStackDropZoneStore } from '../../stores/stackDropZoneStore';
 import { dragService } from '../../services/dragService';
 import { PackCover } from '../asset/PackCover';
+import { t } from '../../i18n';
 
 /**
  * The sample you are auditioning, in the title bar, as a drag handle and
@@ -46,8 +47,8 @@ export function NowPlayingChip() {
           .startFileDrag([currentAsset.path], { packRoot })
           .catch((err) => console.error('drag-out failed', err));
       }}
-      title={`${label} — drag to your DAW`}
-      aria-label={`${label} — drag to your DAW`}
+      title={t('{name} — drag to your DAW', { name: label })}
+      aria-label={t('{name} — drag to your DAW', { name: label })}
       className="no-drag pointer-events-auto hidden min-w-0 max-w-[15rem] cursor-grab select-none items-center gap-2 rounded-md border border-gray-700 bg-gray-800/60 py-1 pl-1 pr-2.5 transition-colors hover:border-stack-fire/50 active:cursor-grabbing md:flex"
     >
       <div className="shrink-0">

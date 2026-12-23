@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { editorEngine } from '../../services/editorEngine';
+import { t } from '../../i18n';
 
 /**
  * Stereo peak meter, read post-gain off the editor's own output chain.
@@ -133,7 +134,7 @@ export function LevelMeter() {
   const bar = (refs: React.MutableRefObject<ChannelRefs>, label: string) => (
     <div
       className="relative h-9 w-[5px] overflow-hidden rounded-[2px] bg-gray-800"
-      aria-label={`${label} level`}
+      aria-label={label}
     >
       {/* The lit scale. Green to about -12dB, amber through -3, red at 0. */}
       <div
@@ -163,16 +164,16 @@ export function LevelMeter() {
   );
 
   return (
-    <div className="flex shrink-0 items-end gap-1" title="Output level — post gain">
+    <div className="flex shrink-0 items-end gap-1" title={t('Output level — post gain')}>
       <div className="flex items-end gap-[3px]">
-        {bar(left, 'Left')}
-        {bar(right, 'Right')}
+        {bar(left, t('Left level'))}
+        {bar(right, t('Right level'))}
       </div>
       <div
         ref={clipRef}
         className="mb-[2px] h-1 w-1 rounded-full bg-red-500"
         style={{ opacity: 0.18 }}
-        aria-label="Clip indicator"
+        aria-label={t('Clip indicator')}
       />
     </div>
   );

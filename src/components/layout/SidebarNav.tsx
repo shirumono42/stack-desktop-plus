@@ -16,6 +16,7 @@ import {
   ArrowDown2,
   ArrowRight2,
 } from '../ui/icons';
+import { t } from '../../i18n';
 
 export const NAV_ITEMS: Array<{
   id: ActivePage;
@@ -24,13 +25,13 @@ export const NAV_ITEMS: Array<{
   /** Rule above the row — Splice is a separate library, not another view. */
   dividerBefore?: boolean;
 }> = [
-  { id: 'browser',   label: 'Browser',   icon: Element3    },
-  { id: 'pack',      label: 'Packs',     icon: Folder      },
-  { id: 'favorites', label: 'Favorites', icon: HeartAdd    },
-  { id: 'presets',   label: 'Presets',   icon: DocumentText },
+  { id: 'browser',   label: t('Browser'),   icon: Element3    },
+  { id: 'pack',      label: t('Packs'),     icon: Folder      },
+  { id: 'favorites', label: t('Favorites'), icon: HeartAdd    },
+  { id: 'presets',   label: t('Presets'),   icon: DocumentText },
   { id: 'midi',      label: 'MIDI',      icon: Cpu         },
-  { id: 'plugins',   label: 'Plugins',   icon: MusicFilter },
-  { id: 'projects',  label: 'Projects',  icon: MusicSquare },
+  { id: 'plugins',   label: t('Plugins'),   icon: MusicFilter },
+  { id: 'projects',  label: t('Projects'),  icon: MusicSquare },
   { id: 'splice',    label: 'Splice',    icon: SpliceLogo, dividerBefore: true },
 ];
 
@@ -126,7 +127,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 <button
                   onClick={() => setFavoritesExpanded((v) => !v)}
                   className="mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-700/60 hover:text-stack-white md:h-6 md:w-6"
-                  aria-label={favoritesExpanded ? 'Collapse favorites' : 'Expand favorites'}
+                  aria-label={favoritesExpanded ? t('Collapse favorites') : t('Expand favorites')}
                 >
                   {favoritesExpanded ? (
                     <ArrowDown2 size={13} color="currentColor" variant="Linear" />

@@ -7,8 +7,15 @@ fn is_newer(latest: &str, current: &str) -> bool {
     parse(latest) > parse(current)
 }
 
+/// stack-desktop-plus has no release feed of its own, and upstream's releases
+/// would replace this fork, so the check never reports an update.
+const UPDATES_ENABLED: bool = false;
+
 #[tauri::command]
 pub async fn check_for_update() -> Result<Option<String>, String> {
+    if !UPDATES_ENABLED {
+        return Ok(None);
+    }
     let client = reqwest::Client::builder()
         .user_agent(format!("stack-desktop/{}", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(5))

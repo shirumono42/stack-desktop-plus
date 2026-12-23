@@ -40,6 +40,45 @@ export interface Settings {
   /** Bind 0.0.0.0 instead of 127.0.0.1. Forces token auth on. */
   webAccessLan: boolean;
   webAccessPort: number;
+  /**
+   * Allow devices on the user's Tailscale tailnet. Requires the token even on
+   * loopback (Tailscale Serve proxies in via 127.0.0.1). Never changes
+   * Tailscale's own configuration by itself.
+   */
+  webAccessTailscale: boolean;
+}
+
+/** Read-only Tailscale probe plus the links Stack can offer over a tailnet. */
+export interface TailscaleAccess {
+  enabled: boolean;
+  /** The `tailscale` CLI was found. */
+  detected: boolean;
+  backendState: string | null;
+  connected: boolean;
+  deviceName: string | null;
+  dnsName: string | null;
+  ipv4: string | null;
+  magicDns: boolean;
+  /** HTTPS certificates are enabled for the tailnet. */
+  httpsAvailable: boolean;
+  /** Who owns HTTPS port 443 in Tailscale Serve. */
+  serve: 'off' | 'stack' | 'other' | 'unknown';
+  /** Funnel (public internet) is on for 443. */
+  funnel: boolean;
+  /** Exact command "Set up HTTPS" runs — shown before asking for consent. */
+  serveCommand: string;
+  httpsUrl: string | null;
+  httpsQrSvg: string | null;
+  directUrl: string | null;
+  directQrSvg: string | null;
+  error: string | null;
+}
+
+export interface TailscaleActionResult {
+  ok: boolean;
+  message: string;
+  /** Admin-console page Tailscale asked the user to visit, if any. */
+  adminUrl: string | null;
 }
 
 /** Live state of the embedded HTTP server, plus ready-to-open URLs. */

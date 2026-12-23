@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { t } from '../../i18n';
 import { useFilterStore, type SmartCombo } from '../../stores/filterStore';
 import { ScrollArea } from '../ui/ScrollArea';
 import { CHROMATIC_KEYS } from '../../utils/keyUtils';
@@ -8,11 +9,14 @@ import type { AssetType, KeyScale } from '../../types';
 // ─── Static config ────────────────────────────────────────────────────────────
 
 const TYPES: Array<{ value: AssetType; label: string }> = [
-  { value: 'sample',  label: 'Samples' },
+  { value: 'sample',  label: t('Samples') },
   { value: 'midi',    label: 'MIDI' },
-  { value: 'preset',  label: 'Presets' },
-  { value: 'project', label: 'Projects' },
+  { value: 'preset',  label: t('Presets') },
+  { value: 'project', label: t('Projects') },
 ];
+
+// Instrument, sound and smart-tag names below stay English on purpose: they are
+// the vocabulary of the library data and are what the filters match.
 
 const INSTRUMENT_LABELS: Record<string, string> = {
   drum:    'Drums',
@@ -39,106 +43,106 @@ const SUBTYPE_GROUPS: Array<{
   items: Array<{ value: string; label: string }>;
 }> = [
   {
-    label: 'Drums',
+    label: 'Drums', // i18n-ignore
     items: [
-      { value: 'kick',         label: 'Kick' },
-      { value: 'snare',        label: 'Snare' },
-      { value: 'clap',         label: 'Clap' },
-      { value: 'hihat',        label: 'Hi-Hat' },
-      { value: 'open_hihat',   label: 'Open Hat' },
-      { value: 'closed_hihat', label: 'Closed Hat' },
-      { value: 'rimshot',      label: 'Rimshot' },
-      { value: 'tom',          label: 'Tom' },
-      { value: 'crash',        label: 'Crash' },
-      { value: 'ride',         label: 'Ride' },
-      { value: 'cymbal',       label: 'Cymbal' },
-      { value: 'shaker',       label: 'Shaker' },
-      { value: 'tambourine',   label: 'Tambourine' },
-      { value: 'cowbell',      label: 'Cowbell' },
-      { value: 'conga',        label: 'Conga' },
-      { value: 'bongo',        label: 'Bongo' },
-      { value: 'percussion',   label: 'Perc' },
+      { value: 'kick',         label: 'Kick' }, // i18n-ignore
+      { value: 'snare',        label: 'Snare' }, // i18n-ignore
+      { value: 'clap',         label: 'Clap' }, // i18n-ignore
+      { value: 'hihat',        label: 'Hi-Hat' }, // i18n-ignore
+      { value: 'open_hihat',   label: 'Open Hat' }, // i18n-ignore
+      { value: 'closed_hihat', label: 'Closed Hat' }, // i18n-ignore
+      { value: 'rimshot',      label: 'Rimshot' }, // i18n-ignore
+      { value: 'tom',          label: 'Tom' }, // i18n-ignore
+      { value: 'crash',        label: 'Crash' }, // i18n-ignore
+      { value: 'ride',         label: 'Ride' }, // i18n-ignore
+      { value: 'cymbal',       label: 'Cymbal' }, // i18n-ignore
+      { value: 'shaker',       label: 'Shaker' }, // i18n-ignore
+      { value: 'tambourine',   label: 'Tambourine' }, // i18n-ignore
+      { value: 'cowbell',      label: 'Cowbell' }, // i18n-ignore
+      { value: 'conga',        label: 'Conga' }, // i18n-ignore
+      { value: 'bongo',        label: 'Bongo' }, // i18n-ignore
+      { value: 'percussion',   label: 'Perc' }, // i18n-ignore
     ],
   },
   {
-    label: 'Bass',
+    label: 'Bass', // i18n-ignore
     items: [
-      { value: '808',      label: '808' },
-      { value: 'sub_bass', label: 'Sub' },
-      { value: 'reese',    label: 'Reese' },
-      { value: 'wobble',   label: 'Wobble' },
+      { value: '808',      label: '808' }, // i18n-ignore
+      { value: 'sub_bass', label: 'Sub' }, // i18n-ignore
+      { value: 'reese',    label: 'Reese' }, // i18n-ignore
+      { value: 'wobble',   label: 'Wobble' }, // i18n-ignore
     ],
   },
   {
-    label: 'Synth',
+    label: 'Synth', // i18n-ignore
     items: [
-      { value: 'lead',  label: 'Lead' },
-      { value: 'pad',   label: 'Pad' },
-      { value: 'pluck', label: 'Pluck' },
-      { value: 'stab',  label: 'Stab' },
-      { value: 'chord', label: 'Chord' },
-      { value: 'arp',   label: 'Arp' },
+      { value: 'lead',  label: 'Lead' }, // i18n-ignore
+      { value: 'pad',   label: 'Pad' }, // i18n-ignore
+      { value: 'pluck', label: 'Pluck' }, // i18n-ignore
+      { value: 'stab',  label: 'Stab' }, // i18n-ignore
+      { value: 'chord', label: 'Chord' }, // i18n-ignore
+      { value: 'arp',   label: 'Arp' }, // i18n-ignore
     ],
   },
   {
-    label: 'FX',
+    label: 'FX', // i18n-ignore
     items: [
-      { value: 'riser',           label: 'Riser' },
-      { value: 'sweep',           label: 'Sweep' },
-      { value: 'impact',          label: 'Impact' },
-      { value: 'downlifter',      label: 'Downlifter' },
-      { value: 'uplifter',        label: 'Uplifter' },
-      { value: 'reverse',         label: 'Reverse' },
-      { value: 'ambience',        label: 'Ambience' },
-      { value: 'texture',         label: 'Texture' },
-      { value: 'noise',           label: 'Noise' },
-      { value: 'glitch',          label: 'Glitch' },
-      { value: 'foley',           label: 'Foley' },
-      { value: 'transition',      label: 'Transition' },
-      { value: 'field_recording', label: 'Field Rec' },
+      { value: 'riser',           label: 'Riser' }, // i18n-ignore
+      { value: 'sweep',           label: 'Sweep' }, // i18n-ignore
+      { value: 'impact',          label: 'Impact' }, // i18n-ignore
+      { value: 'downlifter',      label: 'Downlifter' }, // i18n-ignore
+      { value: 'uplifter',        label: 'Uplifter' }, // i18n-ignore
+      { value: 'reverse',         label: 'Reverse' }, // i18n-ignore
+      { value: 'ambience',        label: 'Ambience' }, // i18n-ignore
+      { value: 'texture',         label: 'Texture' }, // i18n-ignore
+      { value: 'noise',           label: 'Noise' }, // i18n-ignore
+      { value: 'glitch',          label: 'Glitch' }, // i18n-ignore
+      { value: 'foley',           label: 'Foley' }, // i18n-ignore
+      { value: 'transition',      label: 'Transition' }, // i18n-ignore
+      { value: 'field_recording', label: 'Field Rec' }, // i18n-ignore
     ],
   },
   {
-    label: 'Vocal',
+    label: 'Vocal', // i18n-ignore
     items: [
-      { value: 'hook',   label: 'Hook' },
-      { value: 'adlib',  label: 'Ad-lib' },
-      { value: 'choir',  label: 'Choir' },
-      { value: 'chant',  label: 'Chant' },
-      { value: 'rap',    label: 'Rap' },
-      { value: 'spoken', label: 'Spoken' },
+      { value: 'hook',   label: 'Hook' }, // i18n-ignore
+      { value: 'adlib',  label: 'Ad-lib' }, // i18n-ignore
+      { value: 'choir',  label: 'Choir' }, // i18n-ignore
+      { value: 'chant',  label: 'Chant' }, // i18n-ignore
+      { value: 'rap',    label: 'Rap' }, // i18n-ignore
+      { value: 'spoken', label: 'Spoken' }, // i18n-ignore
     ],
   },
   {
-    label: 'Format',
+    label: t('Format'),
     items: [
-      { value: 'loop',    label: 'Loop' },
-      { value: 'oneshot', label: 'One-shot' },
-      { value: 'fill',    label: 'Fill' },
-      { value: 'buildup', label: 'Buildup' },
-      { value: 'drop',    label: 'Drop' },
-      { value: 'break',   label: 'Break' },
-      { value: 'intro',   label: 'Intro' },
-      { value: 'outro',   label: 'Outro' },
+      { value: 'loop',    label: 'Loop' }, // i18n-ignore
+      { value: 'oneshot', label: 'One-shot' }, // i18n-ignore
+      { value: 'fill',    label: 'Fill' }, // i18n-ignore
+      { value: 'buildup', label: 'Buildup' }, // i18n-ignore
+      { value: 'drop',    label: 'Drop' }, // i18n-ignore
+      { value: 'break',   label: 'Break' }, // i18n-ignore
+      { value: 'intro',   label: 'Intro' }, // i18n-ignore
+      { value: 'outro',   label: 'Outro' }, // i18n-ignore
     ],
   },
   {
-    label: 'Character',
+    label: t('Character'),
     items: [
-      { value: 'punchy',    label: 'Punchy' },
-      { value: 'fat',       label: 'Fat' },
-      { value: 'tight',     label: 'Tight' },
-      { value: 'dark',      label: 'Dark' },
-      { value: 'bright',    label: 'Bright' },
-      { value: 'warm',      label: 'Warm' },
-      { value: 'hard',      label: 'Hard' },
-      { value: 'soft',      label: 'Soft' },
-      { value: 'distorted', label: 'Distorted' },
-      { value: 'saturated', label: 'Saturated' },
-      { value: 'layered',   label: 'Layered' },
-      { value: 'dry',       label: 'Dry' },
-      { value: 'wet',       label: 'Wet' },
-      { value: 'pitched',   label: 'Pitched' },
+      { value: 'punchy',    label: 'Punchy' }, // i18n-ignore
+      { value: 'fat',       label: 'Fat' }, // i18n-ignore
+      { value: 'tight',     label: 'Tight' }, // i18n-ignore
+      { value: 'dark',      label: 'Dark' }, // i18n-ignore
+      { value: 'bright',    label: 'Bright' }, // i18n-ignore
+      { value: 'warm',      label: 'Warm' }, // i18n-ignore
+      { value: 'hard',      label: 'Hard' }, // i18n-ignore
+      { value: 'soft',      label: 'Soft' }, // i18n-ignore
+      { value: 'distorted', label: 'Distorted' }, // i18n-ignore
+      { value: 'saturated', label: 'Saturated' }, // i18n-ignore
+      { value: 'layered',   label: 'Layered' }, // i18n-ignore
+      { value: 'dry',       label: 'Dry' }, // i18n-ignore
+      { value: 'wet',       label: 'Wet' }, // i18n-ignore
+      { value: 'pitched',   label: 'Pitched' }, // i18n-ignore
     ],
   },
 ];
@@ -150,32 +154,32 @@ const SCALES: KeyScale[] = ['major', 'minor'];
 const SMART_COMBOS: Array<{ value: SmartCombo; label: string; description: string; emoji: string }> = [
   {
     value: 'global_tech',
-    label: 'Global Tech',
-    description: 'World melodies + House groove (122–126 BPM)',
+    label: t('Global Tech'),
+    description: t('World melodies + House groove (122–126 BPM)'),
     emoji: '🌍',
   },
   {
     value: 'aggressive_color',
-    label: 'Aggressive Color',
-    description: 'Future Bass + Dubstep Glitch (high energy, synthetic)',
+    label: t('Aggressive Color'),
+    description: t('Future Bass + Dubstep Glitch (high energy, synthetic)'),
     emoji: '⚡',
   },
   {
     value: 'retro_tape',
-    label: 'Retro Tape',
-    description: 'Warm vocals + analog textures (organic, wet)',
+    label: t('Retro Tape'),
+    description: t('Warm vocals + analog textures (organic, wet)'),
     emoji: '📼',
   },
   {
     value: 'transitional_impact',
-    label: 'Transitional Impact',
-    description: 'Risers, sweeps & downlifters (FX transitions)',
+    label: t('Transitional Impact'),
+    description: t('Risers, sweeps & downlifters (FX transitions)'),
     emoji: '🚀',
   },
   {
     value: 'rhythm_construction',
-    label: 'Rhythm Construction',
-    description: 'Drum fills + buildups at 125–152 BPM',
+    label: t('Rhythm Construction'),
+    description: t('Drum fills + buildups at 125–152 BPM'),
     emoji: '🥁',
   },
 ];
@@ -216,7 +220,7 @@ export function FilterSidebar() {
       <div className="p-4 space-y-6">
 
         {/* ── Smart Combos ── */}
-        <Section title="Smart Combos">
+        <Section title={t('Smart Combos')}>
           <div className="space-y-1">
             {SMART_COMBOS.map((combo) => (
               <button
@@ -239,7 +243,7 @@ export function FilterSidebar() {
         </Section>
 
         {/* ── Type ── */}
-        <Section title="Type">
+        <Section title={t('Type')}>
           <div className="flex flex-wrap gap-1.5">
             {TYPES.map((t) => (
               <Pill
@@ -258,20 +262,20 @@ export function FilterSidebar() {
           <div className="flex items-center gap-2">
             <NumberInput
               value={filters.bpmMin}
-              placeholder="Min"
+              placeholder={t('Min')}
               onChange={(v) => setBpmRange(v, filters.bpmMax)}
             />
             <span className="text-gray-500">–</span>
             <NumberInput
               value={filters.bpmMax}
-              placeholder="Max"
+              placeholder={t('Max')}
               onChange={(v) => setBpmRange(filters.bpmMin, v)}
             />
           </div>
         </Section>
 
         {/* ── Key ── */}
-        <Section title="Key">
+        <Section title={t('Key')}>
           <div className="grid grid-cols-4 gap-1.5">
             {CHROMATIC_KEYS.map((k) => (
               <Pill
@@ -290,18 +294,18 @@ export function FilterSidebar() {
                 active={filters.scales.includes(s)}
                 onClick={() => toggleScale(s)}
               >
-                {s}
+                {s === 'major' ? t('major') : t('minor')}
               </Pill>
             ))}
           </div>
         </Section>
 
         {/* ── Smart Tags ── */}
-        <Section title="Smart Tags" badge={activeSmartTagCount > 0 ? activeSmartTagCount : undefined}>
+        <Section title={t('Smart Tags')} badge={activeSmartTagCount > 0 ? activeSmartTagCount : undefined}>
           {/* Energy */}
           <div className="mb-3">
             <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
-              Energy
+              {t('Energy')}
             </p>
             <div className="flex gap-1.5">
               {(['high', 'low'] as const).map((level) => {
@@ -331,7 +335,7 @@ export function FilterSidebar() {
           {/* Texture */}
           <div className="mb-3">
             <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
-              Texture
+              {t('Texture')}
             </p>
             <div className="flex gap-1.5">
               {(['organic', 'synthetic'] as const).map((tex) => {
@@ -361,7 +365,7 @@ export function FilterSidebar() {
           {/* Space */}
           <div className="mb-3">
             <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
-              Space
+              {t('Space')}
             </p>
             <div className="flex gap-1.5">
               {(['dry', 'wet'] as const).map((sp) => {
@@ -391,13 +395,13 @@ export function FilterSidebar() {
           {/* Role */}
           <div>
             <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
-              Role
+              {t('Role')}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {([
-                { value: 'foundation', label: 'Foundation', emoji: '🏗️' },
-                { value: 'top_end',    label: 'Top End',    emoji: '✨' },
-                { value: 'ear_candy',  label: 'Ear Candy',  emoji: '🍬' },
+                { value: 'foundation', label: 'Foundation', emoji: '🏗️' }, // i18n-ignore
+                { value: 'top_end',    label: 'Top End',    emoji: '✨' }, // i18n-ignore
+                { value: 'ear_candy',  label: 'Ear Candy',  emoji: '🍬' }, // i18n-ignore
               ] as const).map((r) => {
                 const count = (facets?.roles ?? []).find((f) => f.value === r.value)?.count ?? 0;
                 const active = filters.roles.includes(r.value);
@@ -424,7 +428,7 @@ export function FilterSidebar() {
         </Section>
 
         {/* ── Instrument — driven entirely by live facet counts ── */}
-        <Section title="Instrument">
+        <Section title={t('Instrument')}>
           <div className="space-y-0.5">
             {/* Show instruments that actually exist in the library (count > 0),
                 plus any that are currently selected (so they can be deselected) */}
@@ -446,14 +450,14 @@ export function FilterSidebar() {
                 );
               })}
             {(facets?.instruments ?? []).length === 0 && (
-              <p className="text-xs text-gray-600">No instruments detected yet</p>
+              <p className="text-xs text-gray-600">{t('No instruments detected yet')}</p>
             )}
           </div>
         </Section>
 
         {/* ── Sound Type — grouped checkbox list with counts ── */}
         <Section
-          title="Sound Type"
+          title={t('Sound Type')}
           badge={activeSubtypeCount > 0 ? activeSubtypeCount : undefined}
         >
           <div className="space-y-4">
@@ -513,7 +517,7 @@ export function FilterSidebar() {
             onClick={resetFilters}
             className="w-full rounded-md border border-gray-700 py-1.5 text-xs text-gray-400 transition-colors hover:border-gray-500 hover:text-gray-200"
           >
-            Clear all filters
+            {t('Clear all filters')}
           </button>
         )}
 

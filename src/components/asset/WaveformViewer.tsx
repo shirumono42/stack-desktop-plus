@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { t } from '../../i18n';
 import { useWaveformCanvas, useWaveformData } from '../../hooks/useWaveform';
 
 interface WaveformViewerProps {
@@ -68,7 +69,9 @@ export function WaveformViewer({
         ref={canvasRef}
         className={`absolute inset-0 h-full w-full ${onSeek ? 'cursor-pointer' : ''}`}
         onPointerDown={handlePointerDown}
-        aria-label="Waveform"
+        aria-label={t('Waveform')}
+        // `AssetRow` finds a press on a waveform by this, not by the label.
+        data-waveform=""
       />
     </div>
   );

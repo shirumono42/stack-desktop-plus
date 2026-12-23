@@ -3,6 +3,7 @@
  * `AssetColumnHeader` so that file stays under the 200-line cap once the
  * resize handles are in it.
  */
+import { t } from '../../i18n';
 import type { ContextMenuItem } from '../ui/ContextMenu';
 import { hasCustomWidths, resetColumnWidths } from '../../utils/columnWidths';
 import type { Settings } from '../../types';
@@ -28,16 +29,16 @@ export function buildColumnMenu(
   });
 
   return [
-    item('showWaveform', 'Waveform'),
-    item('showTimeBadge', 'Time'),
-    item('showKeyBadge', 'Key'),
+    item('showWaveform', t('Waveform')),
+    item('showTimeBadge', t('Time')),
+    item('showKeyBadge', t('Key')),
     item('showBpmBadge', 'BPM'),
-    item('showFolderColumn', 'Folder'),
+    item('showFolderColumn', t('Folder')),
     { label: '—', onSelect: () => {} },
-    item('compactList', 'Compact rows'),
+    item('compactList', t('Compact rows')),
     { label: '—', onSelect: () => {} },
     {
-      label: 'Reset column widths',
+      label: t('Reset column widths'),
       onSelect: resetColumnWidths,
       disabled: !hasCustomWidths(),
     },

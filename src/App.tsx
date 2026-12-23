@@ -38,6 +38,7 @@ import { useWhatsNew } from './hooks/useWhatsNew';
 import { libraryService } from './services/libraryService';
 import { settingsService } from './services/settingsService';
 import { usePlayerStore } from './stores/playerStore';
+import { t } from './i18n';
 
 const ONBOARDING_SEEN_KEY = 'stack:onboardingSeen';
 
@@ -259,9 +260,9 @@ export default function App() {
 function FirstLaunchEmpty() {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
-      <h2 className="text-2xl font-bold text-stack-white">Add your first folder</h2>
+      <h2 className="text-2xl font-bold text-stack-white">{t('Add your first folder')}</h2>
       <p className="text-sm text-gray-400">
-        Point Stack to a sample library folder to start indexing.
+        {t('Point Stack to a sample library folder to start indexing.')}
       </p>
       <FolderPicker />
       <SpliceImportPrompt />

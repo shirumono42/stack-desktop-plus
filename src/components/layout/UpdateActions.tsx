@@ -1,5 +1,6 @@
 import { ArrowUp2, Refresh, TickCircle } from '../ui/icons';
 import type { UpdateStage } from '../../hooks/useAppUpdate';
+import { t } from '../../i18n';
 
 const PRIMARY =
   'flex items-center gap-1.5 rounded-md border border-stack-fire/40 bg-stack-fire/10 px-3 py-1.5 text-xs font-medium text-stack-fire transition-colors hover:bg-stack-fire/20';
@@ -25,11 +26,11 @@ export function UpdateActions({
       {stage === 'available' && (
         <>
           <button onClick={onDismiss} className={GHOST}>
-            Not now
+            {t('Not now')}
           </button>
           <button onClick={onInstall} className={PRIMARY}>
             <ArrowUp2 size={14} color="currentColor" variant="Bold" />
-            Download and install
+            {t('Download and install')}
           </button>
         </>
       )}
@@ -45,18 +46,18 @@ export function UpdateActions({
             variant="Linear"
             className="animate-spin"
           />
-          Downloading…
+          {t('Downloading…')}
         </button>
       )}
 
       {stage === 'ready' && (
         <>
           <button onClick={onClose} className={GHOST}>
-            Later
+            {t('Later')}
           </button>
           <button onClick={onRestart} className={PRIMARY}>
             <TickCircle size={14} color="currentColor" variant="Bold" />
-            Restart now
+            {t('Restart now')}
           </button>
         </>
       )}
@@ -64,11 +65,11 @@ export function UpdateActions({
       {stage === 'error' && (
         <>
           <button onClick={onDismiss} className={GHOST}>
-            Dismiss
+            {t('Dismiss')}
           </button>
           <button onClick={onInstall} className={PRIMARY}>
             <Refresh size={14} color="currentColor" variant="Linear" />
-            Try again
+            {t('Try again')}
           </button>
         </>
       )}

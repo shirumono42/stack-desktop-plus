@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import {
   Dropdown,
   DropdownDivider,
@@ -25,10 +26,10 @@ export function LabelDropdown() {
   const isActive = selected.length > 0;
   const label =
     selected.length === 0
-      ? 'Labels'
+      ? t('Labels')
       : selected.length === 1
         ? selected[0]
-        : `Labels · ${selected.length}`;
+        : t('Labels · {count}', { count: selected.length });
 
   return (
     <Dropdown label={label} active={isActive} minWidth={230}>

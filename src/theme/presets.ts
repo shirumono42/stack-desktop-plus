@@ -5,6 +5,8 @@
  * matching the current pair, so no preset id is persisted.
  */
 
+import { t } from '../i18n';
+
 export type ThemeBase = 'dark' | 'light';
 
 export interface ThemePreset {
@@ -18,15 +20,15 @@ export interface ThemePreset {
 export const DEFAULT_ACCENT = '#F2613F';
 
 export const THEME_PRESETS: ThemePreset[] = [
-  { id: 'ember', label: 'Ember', base: 'dark', accent: DEFAULT_ACCENT },
-  { id: 'ocean', label: 'Ocean', base: 'dark', accent: '#3FA0F2' },
-  { id: 'forest', label: 'Forest', base: 'dark', accent: '#3FBF6A' },
-  { id: 'grape', label: 'Grape', base: 'dark', accent: '#A06CF2' },
-  { id: 'rose', label: 'Rose', base: 'dark', accent: '#F23F8C' },
-  { id: 'gold', label: 'Gold', base: 'dark', accent: '#E0B23F' },
-  { id: 'mono', label: 'Mono', base: 'dark', accent: '#CFCFCF' },
-  { id: 'daylight', label: 'Daylight', base: 'light', accent: '#E85A3A' },
-  { id: 'paper', label: 'Paper', base: 'light', accent: '#3F7AF2' },
+  { id: 'ember', label: t('Ember'), base: 'dark', accent: DEFAULT_ACCENT },
+  { id: 'ocean', label: t('Ocean'), base: 'dark', accent: '#3FA0F2' },
+  { id: 'forest', label: t('Forest'), base: 'dark', accent: '#3FBF6A' },
+  { id: 'grape', label: t('Grape'), base: 'dark', accent: '#A06CF2' },
+  { id: 'rose', label: t('Rose'), base: 'dark', accent: '#F23F8C' },
+  { id: 'gold', label: t('Gold'), base: 'dark', accent: '#E0B23F' },
+  { id: 'mono', label: t('Mono'), base: 'dark', accent: '#CFCFCF' },
+  { id: 'daylight', label: t('Daylight'), base: 'light', accent: '#E85A3A' },
+  { id: 'paper', label: t('Paper'), base: 'light', accent: '#3F7AF2' },
 ];
 
 /** Quick-pick accent swatches shown in the picker (preset accents + a couple extras). */

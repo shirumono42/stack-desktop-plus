@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { t } from '../../i18n';
 import {
   Dropdown,
   DropdownDivider,
@@ -73,7 +74,7 @@ export function FacetDropdown({
   const label = isActive
     ? selected.length === 1
       ? (labels[selected[0]] ?? titleCase(selected[0]))
-      : `${selected.length} ${plural}`
+      : t('{count} {plural}', { count: selected.length, plural })
     : title;
 
   return (
@@ -88,7 +89,7 @@ export function FacetDropdown({
               autoFocus
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder={`Filter ${plural}…`}
+              placeholder={t('Filter {plural}…', { plural })}
               className="w-full bg-transparent text-xs text-stack-white outline-none placeholder:text-gray-600"
             />
           </div>
@@ -98,7 +99,7 @@ export function FacetDropdown({
       <div className="max-h-72 overflow-y-auto py-1">
         {shown.length === 0 && (
           <p className="px-4 py-3 text-sm text-gray-500">
-            {live.length === 0 ? `No ${plural} detected` : 'No matches'}
+            {live.length === 0 ? t('No {plural} detected', { plural }) : t('No matches')}
           </p>
         )}
         {visible.map((f) => {
@@ -128,7 +129,7 @@ export function FacetDropdown({
         })}
         {hiddenCount > 0 && (
           <p className="px-4 py-2 text-xs text-gray-600">
-            {hiddenCount.toLocaleString()} more — keep typing to narrow
+            {t('{count} more — keep typing to narrow', { count: hiddenCount.toLocaleString() })}
           </p>
         )}
       </div>

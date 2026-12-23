@@ -270,6 +270,25 @@ fn init_tracing(app: &tauri::AppHandle) {
     }
 }
 
+/// Exit with an explanation if the app data directory cannot be written.
+///
+/// Without this a Low-integrity process (see `core::data_dir_check`) carries
+/// on with a read-only database and a log that cannot be written, or on a
+/// fresh profile disappears without a word.
+fn ensure_data_dir_writable(app: &tauri::AppHandle) {
+    use crate::core::data_dir_check;
+
+    let Ok(dir) = app.path().app_data_dir() else {
+        return;
+    };
+    if let Err(err) = data_dir_check::probe_writable(&dir) {
+        let message = data_dir_check::failure_message(&dir, &err, data_dir_check::is_low_integrity());
+        eprintln!("{}", message);
+        data_dir_check::show_fatal_dialog(&message);
+        std::process::exit(1);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -291,6 +310,7 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
+            ensure_data_dir_writable(app.handle());
             init_tracing(app.handle());
 
             let state = AppState::init(app.handle().clone())?;
@@ -493,6 +513,9 @@ pub fn run() {
             commands::settings_commands::update_settings,
             commands::settings_commands::sync_autostart,
             commands::settings_commands::get_web_access_info,
+            commands::tailscale_commands::get_tailscale_access,
+            commands::tailscale_commands::tailscale_serve_enable,
+            commands::tailscale_commands::tailscale_serve_disable,
             commands::plugin_commands::scan_plugins,
             commands::plugin_commands::find_plugin_leftovers,
             commands::plugin_commands::delete_plugin,

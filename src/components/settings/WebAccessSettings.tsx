@@ -1,69 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { openUrl } from '@tauri-apps/plugin-opener';
-import { isTauri } from '../../lib/tauri-core';
 import { useWebAccess, webAccessKey } from '../../hooks/useWebAccess';
-import { Button } from '../ui/Button';
-import { Copy, CopySuccess, Global, Warning2 } from '../ui/icons';
+import { tailscaleAccessKey } from '../../hooks/useTailscaleAccess';
+import { Warning2 } from '../ui/icons';
+import { QrUrlRow, UrlRow } from './WebAccessLink';
+import { TailscaleAccessSettings } from './TailscaleAccessSettings';
 import { SettingRow, SettingSection, Toggle } from './primitives';
+import { t } from '../../i18n';
 import type { Settings } from '../../types';
 
 // In dev the bundled assets aren't on the server port (Tauri serves the UI from
 // the Vite dev server), so point local access at Vite — it proxies /__ipc,
 // /__media and /__events through to the embedded server.
 const DEV_ORIGIN = 'http://localhost:1420';
-
-/** One reachable URL with copy + open affordances. */
-function UrlRow({ label, url, hint }: { label: string; url: string; hint?: React.ReactNode }) {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* clipboard unavailable */
-    }
-  };
-
-  const open = () => {
-    if (isTauri) openUrl(url).catch(() => {});
-    else window.open(url, '_blank', 'noopener');
-  };
-
-  return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">{label}</p>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={
-              copied
-                ? <CopySuccess size={14} variant="Linear" color="currentColor" />
-                : <Copy size={14} variant="Linear" color="currentColor" />
-            }
-            onClick={copy}
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Global size={14} variant="Linear" color="currentColor" />}
-            onClick={open}
-          >
-            Open
-          </Button>
-        </div>
-      </div>
-      <p className="mono mt-1.5 break-all text-xs text-gray-300">{url}</p>
-      {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
-    </div>
-  );
-}
 
 export function WebAccessSettings({ settings, onChange }: {
   settings: Settings;
@@ -78,7 +27,14 @@ export function WebAccessSettings({ settings, onChange }: {
   useEffect(() => {
     setPort(String(settings.webAccessPort));
     qc.invalidateQueries({ queryKey: webAccessKey });
-  }, [settings.webAccessEnabled, settings.webAccessLan, settings.webAccessPort, qc]);
+    qc.invalidateQueries({ queryKey: tailscaleAccessKey });
+  }, [
+    settings.webAccessEnabled,
+    settings.webAccessLan,
+    settings.webAccessPort,
+    settings.webAccessTailscale,
+    qc,
+  ]);
 
   const commitPort = () => {
     const n = Number(port);
@@ -97,12 +53,12 @@ export function WebAccessSettings({ settings, onChange }: {
 
   return (
     <SettingSection
-      title="Web access"
-      description="Open your library in a browser while Stack is running."
+      title={t('Web access')}
+      description={t('Open your library in a browser while Stack is running.')}
     >
       <SettingRow
-        label="Serve Stack in a browser"
-        description="Serve the app on this computer."
+        label={t('Serve Stack in a browser')}
+        description={t('Serve the app on this computer.')}
       >
         <Toggle
           checked={settings.webAccessEnabled}
@@ -111,8 +67,8 @@ export function WebAccessSettings({ settings, onChange }: {
       </SettingRow>
 
       <SettingRow
-        label="Allow other devices on this network"
-        description="Let phones and other machines on this Wi-Fi reach it."
+        label={t('Allow other devices on this network')}
+        description={t('Let phones and other machines on this Wi-Fi reach it.')}
       >
         <Toggle
           checked={settings.webAccessLan}
@@ -122,7 +78,7 @@ export function WebAccessSettings({ settings, onChange }: {
       </SettingRow>
 
       <SettingRow
-        label="Port"
+        label={t('Port')}
       >
         <input
           type="number"
@@ -140,50 +96,38 @@ export function WebAccessSettings({ settings, onChange }: {
       {settings.webAccessLan && (
         <div className="mx-3 flex gap-2.5 rounded-lg border border-stack-fire/40 bg-stack-ember/30 px-3 py-2.5 text-xs text-gray-300">
           <Warning2 size={16} variant="Linear" color="currentColor" className="mt-px shrink-0 text-stack-fire" />
-          <p>Anyone with this link can browse and edit your library. Treat it like a password.</p>
+          <p>{t('Anyone with this link can browse and edit your library. Treat it like a password.')}</p>
         </div>
       )}
 
       {settings.webAccessEnabled && (
         <div className="space-y-2 px-3 pt-2">
           <UrlRow
-            label="This computer"
+            label={t('This computer')}
             url={localUrl}
           />
           {settings.webAccessLan && info?.lanUrl && (
-            <div className="flex items-start gap-4">
-              <div className="min-w-0 flex-1">
-                <UrlRow
-                  label={`Other devices (${info.lanIp})`}
-                  url={info.lanUrl}
-                  hint="Scan with your phone camera."
-                />
-              </div>
-              {info.lanQrSvg && (
-                <div
-                  className="shrink-0 rounded-md bg-white p-1"
-                  style={{ width: 112, height: 112 }}
-                  // Generated by the Rust backend from the same URL shown
-                  // beside it — the token makes that URL far too long to type
-                  // on a phone.
-                  aria-label="QR code to open Stack on another device"
-                  dangerouslySetInnerHTML={{ __html: info.lanQrSvg }}
-                />
-              )}
-            </div>
+            <QrUrlRow
+              label={t('Other devices ({ip})', { ip: String(info.lanIp) })}
+              url={info.lanUrl}
+              qrSvg={info.lanQrSvg}
+              hint={t('Scan with your phone camera.')}
+            />
           )}
           {settings.webAccessLan && !info?.lanUrl && (
             <p className="text-xs text-gray-500">
-              No local network address found. Connect to Wi-Fi or Ethernet and reopen Settings.
+              {t('No local network address found. Connect to Wi-Fi or Ethernet and reopen Settings.')}
             </p>
           )}
           {info && !info.running && (
             <p className="text-xs text-stack-fire">
-              Port {info.port} could not be opened — it is probably in use. Try another port.
+              {t('Port {port} could not be opened — it is probably in use. Try another port.', { port: info.port })}
             </p>
           )}
         </div>
       )}
+
+      <TailscaleAccessSettings settings={settings} onChange={onChange} />
     </SettingSection>
   );
 }

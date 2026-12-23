@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import {
   Dropdown,
   DropdownDivider,
@@ -11,8 +12,8 @@ import { useFacetCounts } from '../../hooks/useFacetCounts';
 // A sample is one or the other, never both, so these behave as radios rather
 // than the checkboxes used by the instrument and genre facets.
 const OPTIONS = [
-  { value: 'loop', label: 'Loops' },
-  { value: 'oneshot', label: 'One-Shots' },
+  { value: 'loop', label: t('Loops') },
+  { value: 'oneshot', label: t('One-Shots') },
 ] as const;
 
 export function LoopTypeDropdown() {
@@ -29,8 +30,8 @@ export function LoopTypeDropdown() {
   const selected = OPTIONS.find((o) => loopTypes.includes(o.value))?.value ?? null;
   const isActive = selected !== null;
   const label = isActive
-    ? (OPTIONS.find((o) => o.value === selected)?.label ?? 'One-Shots & Loops')
-    : 'One-Shots & Loops';
+    ? (OPTIONS.find((o) => o.value === selected)?.label ?? t('One-Shots & Loops'))
+    : t('One-Shots & Loops');
 
   // Picking one clears the other; picking the selected one clears the filter.
   const pick = (value: string) => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { t } from '../../i18n';
 import { Input } from '../ui/Input';
 import { SearchNormal, CloseCircle } from '../ui/icons';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
@@ -21,7 +22,7 @@ export function SmartSearch({
   value,
   onChange,
   className = '',
-  placeholder = 'Search samples, packs, instruments…',
+  placeholder = t('Search samples, packs, instruments…'),
   id,
 }: SmartSearchProps) {
   const [open, setOpen] = useState(false);
@@ -146,7 +147,7 @@ export function SmartSearch({
                   onChange('');
                   setOpen(false);
                 }}
-                aria-label="Clear search"
+                aria-label={t('Clear search')}
                 className="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center text-gray-400 transition-colors hover:text-stack-white md:mr-0 md:h-auto md:w-auto"
               >
                 <CloseCircle size={15} color="currentColor" variant="Linear" />
@@ -165,7 +166,7 @@ export function SmartSearch({
           >
             {!value.trim() && (
               <div className="px-3 pb-1 pt-2 text-[10px] uppercase tracking-widest text-gray-500">
-                Popular in your library
+                {t('Popular in your library')}
               </div>
             )}
             {items.map((item, i) => (
@@ -182,7 +183,7 @@ export function SmartSearch({
                 <span className="truncate">{item.label}</span>
                 {item.kind === 'correction' && (
                   <span className="ml-auto shrink-0 text-[10px] uppercase tracking-widest text-stack-fire">
-                    did you mean
+                    {t('did you mean')}
                   </span>
                 )}
               </button>

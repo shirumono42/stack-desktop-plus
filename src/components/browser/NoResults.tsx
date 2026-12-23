@@ -1,3 +1,4 @@
+import { t, tNode } from '../../i18n';
 import { useFilterStore } from '../../stores/filterStore';
 import { useFacetCounts } from '../../hooks/useFacetCounts';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
@@ -51,13 +52,13 @@ export function NoResults({ noun }: { noun: string }) {
   if (!query) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-500">
-        <div className="text-lg font-semibold text-gray-400">No {noun} found</div>
-        <div className="text-sm">Try clearing your filters, or add a folder in Settings.</div>
+        <div className="text-lg font-semibold text-gray-400">{t('No {noun} found', { noun })}</div>
+        <div className="text-sm">{t('Try clearing your filters, or add a folder in Settings.')}</div>
         <button
           onClick={resetFilters}
           className="mt-2 rounded-lg border border-gray-700 px-3 py-1.5 text-sm text-gray-300 transition-colors hover:border-stack-fire hover:text-stack-white"
         >
-          Clear all filters
+          {t('Clear all filters')}
         </button>
       </div>
     );
@@ -68,41 +69,44 @@ export function NoResults({ noun }: { noun: string }) {
       <div className="flex w-full max-w-lg flex-col gap-6">
         <div className="flex flex-col gap-1">
           <div className="text-lg font-semibold text-gray-300">
-            No {noun} for “<span className="text-stack-white">{query}</span>”
+            {tNode('No {noun} for “{query}”', {
+              noun,
+              query: <span className="text-stack-white">{query}</span>,
+            })}
           </div>
           {corrections.length > 0 ? (
             <div className="text-sm text-gray-500">
-              Did you mean{' '}
-              {corrections.map((c, i) => (
-                <span key={c}>
-                  {i > 0 && ', '}
-                  <button
-                    onClick={() => search(c)}
-                    className="text-stack-fire underline-offset-2 hover:underline"
-                  >
-                    {c}
-                  </button>
-                </span>
-              ))}
-              ?
+              {tNode('Did you mean {terms}?', {
+                terms: corrections.map((c, i) => (
+                  <span key={c}>
+                    {i > 0 && ', '}
+                    <button
+                      onClick={() => search(c)}
+                      className="text-stack-fire underline-offset-2 hover:underline"
+                    >
+                      {c}
+                    </button>
+                  </span>
+                )),
+              })}
             </div>
           ) : (
             <div className="text-sm text-gray-500">
-              Check the spelling, or start from what your library has.
+              {t('Check the spelling, or start from what your library has.')}
             </div>
           )}
         </div>
 
         {popular.length > 0 && (
-          <Section title="Popular searches">
-            {popular.slice(0, 6).map((t) => (
-              <Chip key={t} label={t} onClick={() => search(t)} />
+          <Section title={t('Popular searches')}>
+            {popular.slice(0, 6).map((term) => (
+              <Chip key={term} label={term} onClick={() => search(term)} />
             ))}
           </Section>
         )}
 
         {genres.length > 0 && (
-          <Section title="Top genres">
+          <Section title={t('Top genres')}>
             {genres.map((g) => (
               <Chip
                 key={g.value}
@@ -117,7 +121,7 @@ export function NoResults({ noun }: { noun: string }) {
         )}
 
         {instruments.length > 0 && (
-          <Section title="Top instruments">
+          <Section title={t('Top instruments')}>
             {instruments.map((f) => (
               <Chip
                 key={f.value}

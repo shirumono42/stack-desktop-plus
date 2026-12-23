@@ -1,6 +1,8 @@
+import { t } from '../i18n';
+
 const MONTHS_SHORT = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  t('Jan'), t('Feb'), t('Mar'), t('Apr'), t('May'), t('Jun'),
+  t('Jul'), t('Aug'), t('Sep'), t('Oct'), t('Nov'), t('Dec'),
 ];
 
 /** Format an ISO date (YYYY-MM-DD) as "Sep 23, 2023". Returns input on failure. */
@@ -10,7 +12,7 @@ export function formatDeadline(iso: string): string {
   const [, y, mm, dd] = m;
   const monthIdx = parseInt(mm, 10) - 1;
   if (monthIdx < 0 || monthIdx > 11) return iso;
-  return `${MONTHS_SHORT[monthIdx]} ${parseInt(dd, 10)}, ${y}`;
+  return t('{month} {day}, {year}', { month: MONTHS_SHORT[monthIdx], day: parseInt(dd, 10), year: y });
 }
 
 export type DeadlineUrgency = 'overdue' | 'soon' | 'upcoming' | 'far';
@@ -41,8 +43,13 @@ export function deadlineUrgency(iso: string): DeadlineUrgency {
 export function formatDeadlineRelative(iso: string): string {
   const d = daysUntilDeadline(iso);
   if (d === null) return iso;
-  if (d < 0) return `Overdue · ${Math.abs(d)} day${Math.abs(d) === 1 ? '' : 's'}`;
-  if (d === 0) return 'Due today';
-  if (d <= 14) return `Due in ${d} day${d === 1 ? '' : 's'}`;
-  return `Due ${formatDeadline(iso)}`;
+  if (d < 0) {
+    const count = Math.abs(d);
+    return count === 1 ? t('Overdue · {count} day', { count }) : t('Overdue · {count} days', { count });
+  }
+  if (d === 0) return t('Due today');
+  if (d <= 14) {
+    return d === 1 ? t('Due in {count} day', { count: d }) : t('Due in {count} days', { count: d });
+  }
+  return t('Due {date}', { date: formatDeadline(iso) });
 }

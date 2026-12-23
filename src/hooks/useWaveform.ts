@@ -69,7 +69,7 @@ function colors(): Palette {
     palette = {
       played: `rgb(${read('--stack-fire', '242 97 63')})`,
       idle: `rgb(${read('--gray-500', '85 85 85')})`,
-      placeholder: `rgb(${read('--gray-700', '36 36 36')})`,
+      placeholder: `rgb(${read('--gray-700', '36 36 36')})`, // i18n-ignore
     };
   }
   return palette;

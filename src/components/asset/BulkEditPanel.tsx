@@ -13,6 +13,7 @@ import { useSelectionStore } from '../../stores/selectionStore';
 import { assetService } from '../../services/assetService';
 import { assetQueryKeys } from '../../hooks/useAssets';
 import { useAssets } from '../../hooks/useAssets';
+import { t } from '../../i18n';
 import type { Asset } from '../../types';
 
 // ── Presets ────────────────────────────────────────────────────────────────
@@ -95,10 +96,15 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
     try {
       await assetService.bulkSetType(ids, instrument.trim() || null, subtype.trim() || null);
       const parts = [
-        instrument && `instrument: ${instrument}`,
-        subtype && `subtype: ${subtype}`,
+        instrument && t('instrument: {value}', { value: instrument }),
+        subtype && t('subtype: {value}', { value: subtype }),
       ].filter(Boolean);
-      showToast(`Set ${parts.join(', ')} on ${count} sample${count !== 1 ? 's' : ''}`);
+      const changes = parts.join(', ');
+      showToast(
+        count === 1
+          ? t('Set {changes} on {count} sample', { changes, count })
+          : t('Set {changes} on {count} samples', { changes, count }),
+      );
       await invalidate();
     } finally {
       setWorking(false);
@@ -111,7 +117,11 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
     setWorking(true);
     try {
       await assetService.bulkAddTag(ids, tag);
-      showToast(`Tagged ${count} sample${count !== 1 ? 's' : ''} with "${tag}"`);
+      showToast(
+        count === 1
+          ? t('Tagged {count} sample with "{tag}"', { count, tag })
+          : t('Tagged {count} samples with "{tag}"', { count, tag }),
+      );
       setTagInput('');
       await invalidate();
     } finally {
@@ -123,7 +133,11 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
     setWorking(true);
     try {
       await assetService.bulkRemoveTag(ids, tag);
-      showToast(`Removed "${tag}" from ${count} sample${count !== 1 ? 's' : ''}`);
+      showToast(
+        count === 1
+          ? t('Removed "{tag}" from {count} sample', { tag, count })
+          : t('Removed "{tag}" from {count} samples', { tag, count }),
+      );
       await invalidate();
     } finally {
       setWorking(false);
@@ -136,8 +150,12 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
       await assetService.bulkSetFavorite(ids, favorite);
       showToast(
         favorite
-          ? `Added ${count} sample${count !== 1 ? 's' : ''} to favorites`
-          : `Removed ${count} sample${count !== 1 ? 's' : ''} from favorites`,
+          ? count === 1
+            ? t('Added {count} sample to favorites', { count })
+            : t('Added {count} samples to favorites', { count })
+          : count === 1
+            ? t('Removed {count} sample from favorites', { count })
+            : t('Removed {count} samples from favorites', { count }),
       );
       await invalidate();
     } finally {
@@ -153,7 +171,7 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
   return (
     <aside
       className="flex flex-col border-l border-gray-700/60 bg-stack-black max-md:fixed max-md:inset-0 max-md:z-40 max-md:w-full max-md:border-l-0 md:w-[340px] md:shrink-0"
-      aria-label="Bulk edit"
+      aria-label={t('Bulk edit')}
     >
       {/* ── Header — matches AssetDetailPanel header exactly ── */}
       <header className="flex items-center justify-between border-b border-gray-700/60 px-4 py-3">
@@ -162,14 +180,14 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
             <TickCircle size={13} color="var(--color-stack-fire)" variant="Bulk" />
           </div>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
-            {count} selected
+            {t('{count} selected', { count })}
           </h2>
         </div>
         <button
           onClick={handleClearAndClose}
           className="-mr-2 flex h-10 w-10 items-center justify-center rounded text-gray-500 hover:bg-gray-800 hover:text-stack-white md:mr-0 md:h-auto md:w-auto md:p-1"
-          aria-label="Clear selection and close"
-          title="Clear selection"
+          aria-label={t('Clear selection and close')}
+          title={t('Clear selection')}
         >
           <CloseCircle size={18} variant="Linear" color="currentColor" />
         </button>
@@ -182,11 +200,11 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
           {/* ── Selected samples list ── */}
           <section className="flex flex-col gap-2">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-              Selection
+              {t('Selection')}
             </h3>
             <div className="flex max-h-40 flex-col gap-0 overflow-y-auto rounded-md border border-gray-800 bg-gray-900/50">
               {selectedAssets.length === 0 ? (
-                <div className="px-3 py-2 text-sm text-gray-600">No assets on this page</div>
+                <div className="px-3 py-2 text-sm text-gray-600">{t('No assets on this page')}</div>
               ) : (
                 selectedAssets.map((a) => (
                   <div
@@ -210,19 +228,19 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
           {/* ── Set Type ── */}
           <section className="flex flex-col gap-3">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-              Set Type
+              {t('Set Type')}
             </h3>
 
             {/* Instrument */}
             <div className="flex flex-col gap-1.5">
               <label className="text-xs uppercase tracking-widest text-gray-500">
-                Instrument
+                {t('Instrument')}
               </label>
               <input
                 type="text"
                 value={instrument}
                 onChange={(e) => setInstrument(e.target.value)}
-                placeholder="e.g. Drums, Bass, Synth…"
+                placeholder={t('e.g. Drums, Bass, Synth…')}
                 className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-stack-white placeholder:text-gray-600 focus:border-stack-fire focus:outline-none"
               />
               <div className="flex flex-wrap gap-1.5">
@@ -246,13 +264,13 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
             {/* Subtype */}
             <div className="flex flex-col gap-1.5">
               <label className="text-xs uppercase tracking-widest text-gray-500">
-                Subtype
+                {t('Subtype')}
               </label>
               <input
                 type="text"
                 value={subtype}
                 onChange={(e) => setSubtype(e.target.value)}
-                placeholder="e.g. Loop, One-shot, Riser…"
+                placeholder={t('e.g. Loop, One-shot, Riser…')}
                 className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-stack-white placeholder:text-gray-600 focus:border-stack-fire focus:outline-none"
               />
               <div className="flex flex-wrap gap-1.5">
@@ -278,14 +296,16 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
               disabled={working || (!instrument.trim() && !subtype.trim())}
               className="mt-1 w-full rounded-md bg-stack-fire px-3 py-2 text-sm font-semibold text-stack-black hover:bg-stack-fire/90 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Apply to {count} sample{count !== 1 ? 's' : ''}
+              {count === 1
+                ? t('Apply to {count} sample', { count })
+                : t('Apply to {count} samples', { count })}
             </button>
           </section>
 
           {/* ── Tags ── */}
           <section className="flex flex-col gap-3">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-              Tags
+              {t('Tags')}
             </h3>
 
             {/* Add tag input */}
@@ -301,14 +321,14 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
                     handleAddTag();
                   }
                 }}
-                placeholder="Add tag… (Enter to apply)"
+                placeholder={t('Add tag… (Enter to apply)')}
                 className="min-w-0 flex-1 rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-stack-white placeholder:text-gray-600 focus:border-stack-fire focus:outline-none"
               />
               <button
                 onClick={handleAddTag}
                 disabled={working || !tagInput.trim()}
                 className="flex items-center gap-1 rounded-md border border-gray-700 px-3 py-2 text-sm text-gray-300 hover:border-stack-fire hover:text-stack-white disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="Add tag"
+                aria-label={t('Add tag')}
               >
                 <Add size={14} color="currentColor" variant="Linear" />
               </button>
@@ -318,18 +338,18 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
             {existingTags.length > 0 && (
               <div className="flex flex-col gap-2">
                 <span className="text-xs uppercase tracking-widest text-gray-500">
-                  On selection — click to remove
+                  {t('On selection — click to remove')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {existingTags.map((t) => (
+                  {existingTags.map((tag) => (
                     <button
-                      key={t}
-                      onClick={() => handleRemoveTag(t)}
+                      key={tag}
+                      onClick={() => handleRemoveTag(tag)}
                       disabled={working}
-                      title={`Remove tag "${t}"`}
+                      title={t('Remove tag "{tag}"', { tag })}
                       className="flex items-center gap-1.5 rounded-md border border-gray-700 bg-gray-800/60 px-2.5 py-1 text-sm text-gray-400 transition-colors hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-40"
                     >
-                      {t}
+                      {tag}
                       <Trash size={11} color="currentColor" variant="Linear" />
                     </button>
                   ))}
@@ -341,7 +361,7 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
           {/* ── Favorites ── */}
           <section className="flex flex-col gap-2">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-              Favorites
+              {t('Favorites')}
             </h3>
             <div className="flex gap-2">
               <button
@@ -350,7 +370,7 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
                 className="flex flex-1 items-center justify-center gap-2 rounded-md border border-gray-700 px-3 py-2 text-sm text-gray-300 hover:border-stack-fire hover:text-stack-fire disabled:opacity-40"
               >
                 <HeartAdd size={14} color="currentColor" variant="Bulk" />
-                Favorite all
+                {t('Favorite all')}
               </button>
               <button
                 onClick={() => handleFavoriteAll(false)}
@@ -358,7 +378,7 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
                 className="flex flex-1 items-center justify-center gap-2 rounded-md border border-gray-700 px-3 py-2 text-sm text-gray-300 hover:border-gray-500 hover:text-stack-white disabled:opacity-40"
               >
                 <Heart size={14} color="currentColor" variant="Linear" />
-                Unfavorite all
+                {t('Unfavorite all')}
               </button>
             </div>
           </section>
@@ -372,7 +392,7 @@ export function BulkEditPanel({ onClose }: BulkEditPanelProps) {
           {working && (
             <div className="flex items-center gap-2 text-sm text-gray-400">
               <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-stack-fire border-t-transparent" />
-              Applying…
+              {t('Applying…')}
             </div>
           )}
           {!working && toast && (
