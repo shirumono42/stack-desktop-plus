@@ -401,6 +401,25 @@ export class BackendEngine {
     void invoke('audio_stop', ticket).catch(() => {});
   }
 
+  /**
+   * The editor has taken the output over. Forget the voice without sending
+   * anything: a stop would silence the editor's as well.
+   */
+  handOff(): void {
+    // Position frames and end events still in flight belong to that voice.
+    this.seq += 1;
+    this.playing = false;
+    this.path = null;
+    if (this.raf !== null) {
+      cancelAnimationFrame(this.raf);
+      this.raf = null;
+    }
+    if (this.silenceTimer !== null) {
+      clearTimeout(this.silenceTimer);
+      this.silenceTimer = null;
+    }
+  }
+
   seek(positionSec: number): void {
     const ticket = this.nextTicket();
     this.mark = { position: positionSec, at: performance.now() };

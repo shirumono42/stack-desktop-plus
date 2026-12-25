@@ -6,6 +6,7 @@ import { useUiStore } from '../stores/uiStore';
 import { assetService } from '../services/assetService';
 import { settingsService } from '../services/settingsService';
 import { audioEngine } from '../services/audioEngine';
+import { editorEngine } from '../services/editorEngine';
 import type { Asset, MidiMeta, MidiNote, Settings } from '../types';
 
 function midiToFrequency(pitch: number): number {
@@ -436,6 +437,8 @@ export function usePlayer() {
   } = usePlayerStore();
 
   const editorAssetId = useUiStore((s) => s.editorAssetId);
+  // Which asset the editor last had, so closing it can carry on from there.
+  const editorHadRef = useRef<string | null>(null);
 
   // Ref so end-of-track callbacks always call the latest version without
   // being listed as effect dependencies (avoids stale closure + re-runs).
@@ -875,6 +878,17 @@ export function usePlayer() {
         }
         return;
       }
+      // While the editor has this sample, it is the one sounding it: move its
+      // playhead. Starting the preview engine here played the sample twice.
+      if (
+        current &&
+        useUiStore.getState().editorAssetId === current.id &&
+        editorEngine.loadedPath === current.path
+      ) {
+        setCurrentTime(time);
+        void editorEngine.play(time);
+        return;
+      }
       // Sample seek.
       //
       // Logged because this is the only route to a start that wrote nothing
@@ -989,7 +1003,14 @@ export function usePlayer() {
       // whichever command landed last silenced the other. That is the
       // editor's play button doing nothing: it started the editor's voice
       // and then a `Cmd::Stop` from here cleared it.
-      if (useUiStore.getState().editorAssetId) return;
+      const editing = useUiStore.getState().editorAssetId;
+      if (editing) {
+        editorHadRef.current = editing;
+        stopFallback();
+        return;
+      }
+      const leftEditor = editorHadRef.current === currentAsset.id;
+      editorHadRef.current = null;
 
       // Stop MIDI if we're switching to a sample
       stopMidiNodes();
@@ -1016,21 +1037,11 @@ export function usePlayer() {
       const assetChanged = currentAssetIdRef.current !== currentAsset.id;
       playSeqRef.current = playSeq;
       currentAssetIdRef.current = currentAsset.id;
-      if (requested) pausedAtRef.current = pendingStartAt;
+      // Closing the editor is not a new request: carry on from its playhead,
+      // which it has been mirroring into the store.
+      if (leftEditor) pausedAtRef.current = usePlayerStore.getState().currentTime;
+      else if (requested) pausedAtRef.current = pendingStartAt;
       else if (assetChanged) pausedAtRef.current = 0;
-
-      const isEdited = editorAssetId === currentAsset.id;
-
-      if (isEdited) {
-        // SampleEditor is open for this asset. It takes full control of playback.
-        audioEngine.stop();
-        if (fallbackActiveRef.current) {
-          audioRef.current?.pause();
-          fallbackActiveRef.current = false;
-        }
-        if (currentAsset.durationMs) setDuration(currentAsset.durationMs / 1000);
-        return;
-      }
 
       if (!isPlaying) {
         // Stopping or pausing. `stop()` means back to the start; `pause()`

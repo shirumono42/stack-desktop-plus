@@ -80,6 +80,9 @@ pub enum Cmd {
         generation: u64,
     },
     EditorParams(EditorParams),
+    /// Drop the editor's voice and leave the sample voice alone. Loading or
+    /// closing the editor must not interrupt what the browser is playing.
+    EditorStop,
     Pause,
     Resume,
     Stop,
@@ -266,6 +269,11 @@ impl Mixer {
                 start_frame,
                 generation,
             } => {
+                // A sample preview takes the output from the editor, as the
+                // editor takes it from a preview. Never both.
+                if let Some(old) = self.editor.take() {
+                    self.recycle(old.samples);
+                }
                 if let Some(mut old) = self.active.take() {
                     old.closing = Some(self.fade_frames);
                     if let Some(stale) = self.closing.replace(old) {
@@ -299,6 +307,15 @@ impl Mixer {
                 self.shared.playing.store(false, Ordering::Release);
                 self.shared.editor_owns.store(false, Ordering::Release);
                 self.shared.frame.store(0, Ordering::Release);
+            }
+            Cmd::EditorStop => {
+                if let Some(old) = self.editor.take() {
+                    self.recycle(old.samples);
+                }
+                if self.shared.editor_owns.swap(false, Ordering::AcqRel) {
+                    self.shared.playing.store(false, Ordering::Release);
+                    self.shared.frame.store(0, Ordering::Release);
+                }
             }
             Cmd::Pause => {
                 self.paused = true;
@@ -1040,5 +1057,48 @@ mod tests {
         let peak = drive(&mut mixer, 10);
         assert!(peak < 1e-6, "still sounding after stop, peak {peak}");
         assert!(!shared.editor_owns.load(Ordering::Acquire));
+    }
+
+    /// Opening or closing the editor must not interrupt the sample voice.
+    #[test]
+    fn stopping_the_editor_leaves_the_sample_voice_playing() {
+        let rate = 48_000;
+        let (cmd, mut mixer, shared, _gc) = rig(rate);
+        cmd.send(Cmd::Play {
+            samples: tone(rate as usize, rate),
+            start_frame: 0,
+            generation: 1,
+        })
+        .unwrap();
+        drive(&mut mixer, 10);
+        cmd.send(Cmd::EditorStop).unwrap();
+        let peak = drive(&mut mixer, 10);
+        assert!(peak > 0.1, "sample voice was cut, peak {peak}");
+        assert!(shared.playing.load(Ordering::Acquire));
+    }
+
+    /// Handing back to the browser must not leave the editor sounding under it.
+    #[test]
+    fn a_sample_preview_replaces_the_editor_voice() {
+        let rate = 48_000;
+        let (cmd, mut mixer, shared, _gc) = rig(rate);
+        cmd.send(Cmd::EditorPlay {
+            samples: tone(rate as usize, rate),
+            start_frame: 0,
+            params: EditorParams::default(),
+            generation: 1,
+        })
+        .unwrap();
+        drive(&mut mixer, 10);
+        cmd.send(Cmd::Play {
+            samples: tone(rate as usize, rate),
+            start_frame: 0,
+            generation: 2,
+        })
+        .unwrap();
+        drive(&mut mixer, 1);
+        assert!(mixer.editor.is_none(), "editor voice still there");
+        assert!(!shared.editor_owns.load(Ordering::Acquire));
+        assert!(shared.playing.load(Ordering::Acquire));
     }
 }

@@ -353,7 +353,11 @@ function SimilarRow({ asset }: { asset: Asset }) {
     if (isActive) {
       isPlaying ? pause() : resume();
     } else {
-      audioEngine.playBuffer(asset.path, 0);
+      // With the editor open it owns the output: load the sample there
+      // rather than starting a second voice beside it.
+      const { editorAssetId, openEditor } = useUiStore.getState();
+      if (editorAssetId) openEditor(asset.id);
+      else audioEngine.playBuffer(asset.path, 0);
       play(asset);
     }
   };

@@ -218,7 +218,9 @@ impl Editor {
         // not just monitoring.
         let samples = decode(path, device_rate, Quality::Master)?;
         let duration = samples.duration_secs();
-        self.send(Cmd::Stop)?;
+        // The editor's voice only: the sample being auditioned keeps sounding
+        // until the editor takes over from its position.
+        self.send(Cmd::EditorStop)?;
         let mut inner = self.inner.lock();
         *inner = Inner::new();
         inner.loaded_path = Some(path.to_path_buf());
@@ -229,7 +231,7 @@ impl Editor {
     }
 
     pub fn unload(&self) -> Result<EditorState> {
-        self.send(Cmd::Stop)?;
+        self.send(Cmd::EditorStop)?;
         *self.inner.lock() = Inner::new();
         Ok(self.state())
     }
@@ -244,11 +246,8 @@ impl Editor {
         inner.loaded_path = path;
         inner.original = original;
         inner.loop_end = duration;
-        let was_playing = false;
         drop(inner);
-        if !was_playing {
-            self.send(Cmd::Stop)?;
-        }
+        self.send(Cmd::EditorStop)?;
         Ok(self.state())
     }
 

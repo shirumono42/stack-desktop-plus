@@ -389,6 +389,11 @@ class AudioEngine {
     this.startOffset = 0;
   }
 
+  /** The editor has taken over. It has its own graph, so this one just stops. */
+  handOff() {
+    this.stop();
+  }
+
   setVolume(v: number) {
     this.volume = v;
     if (this.keeper.gain) this.keeper.gain.gain.value = v * SAMPLE_GAIN_BOOST;

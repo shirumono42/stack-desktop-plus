@@ -5,6 +5,7 @@ import { useAsset } from "../../hooks/useAssets";
 import { useEditorEngine } from "../../hooks/useEditorEngine";
 import { editorEngine } from "../../services/editorEngine";
 import { assetService } from "../../services/assetService";
+import { audioEngine } from "../../services/audioEngine";
 import { dragService } from "../../services/dragService";
 import { usePlayerStore } from "../../stores/playerStore";
 import { EditorWaveform } from "./EditorWaveform";
@@ -31,7 +32,25 @@ export function SampleEditor() {
   const [dragging, setDragging] = useState(false);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const lastAutoPlayedIdRef = useRef<string | null>(null);
+  // The asset the editor has taken the output over for; null until then.
+  const ownerRef = useRef<string | null>(null);
   const resetEditorStore = useEditorStore((s) => s.reset);
+
+  // Mirror the editor into the shared player store. While the editor owns
+  // playback the main engine no longer drives it, and the list row's waveform
+  // reads progress from there. Before the takeover there is nothing to mirror:
+  // a freshly loaded editor would report a stopped playhead at zero.
+  const mirror = useCallback((assetId: string) => {
+    if (ownerRef.current !== assetId) return;
+    const state = usePlayerStore.getState();
+    if (state.currentAsset?.id !== assetId) return;
+    if (editorEngine.duration > 0) state.setDuration(editorEngine.duration);
+    state.setCurrentTime(editorEngine.currentTime);
+    // The store does not drive playback while the editor is open — it
+    // reports it.
+    if (!editorEngine.playing && state.isPlaying) state.pause();
+    else if (editorEngine.playing && !state.isPlaying) state.resume();
+  }, []);
 
   // Recompute displayed samples whenever the work buffer changes (reverse/normalize)
   const refreshSamples = useCallback(() => {
@@ -40,41 +59,67 @@ export function SampleEditor() {
     });
   }, []);
 
-  // Stop main playback + load sample into the editor engine when opened.
+  // Load the sample into the editor engine when opened, and take the output
+  // over from the browser's player without interrupting it.
   // Every sample open starts from defaults — prior edits never leak across.
   useEffect(() => {
     if (!editorAssetId || !asset) return;
     if (asset.type !== "sample") return;
-    usePlayerStore.getState().pause();
     resetEditorStore();
     setSamples(null);
-    editorEngine
-      .load(asset.path)
-      .then((ok) => {
-        if (!ok) return;
-        editorEngine.resetEdits();
-        // Loop is the transport's setting, not the sample's: opening the
-        // next sound keeps looping if the player bar says so (issue #16).
-        // `resetEdits` has just set the loop to the whole file, so this
-        // repeats all of it until a region is dragged over the waveform.
-        if (usePlayerStore.getState().loopOn) void editorEngine.setLoop(true);
-        refreshSamples();
-        // Editor-open workflow: whenever sample selection changes (arrow/click in table),
-        // auto-preview once in editor so navigation always has audible feedback.
-        if (lastAutoPlayedIdRef.current !== asset.id) {
-          lastAutoPlayedIdRef.current = asset.id;
-          usePlayerStore.getState().play(asset);
-        }
+    let cancelled = false;
+    void (async () => {
+      // Whatever is playing keeps playing while this decodes.
+      if (!(await editorEngine.load(asset.path)) || cancelled) return;
+      await editorEngine.resetEdits();
+      // Loop is the transport's setting, not the sample's: opening the
+      // next sound keeps looping if the player bar says so (issue #16).
+      // `resetEdits` has just set the loop to the whole file, so this
+      // repeats all of it until a region is dragged over the waveform.
+      if (usePlayerStore.getState().loopOn) await editorEngine.setLoop(true);
+      if (cancelled) return;
+      refreshSamples();
 
-        if (usePlayerStore.getState().isPlaying && !editorEngine.playing) {
-          editorEngine.play();
-        }
-      })
-      .catch(() => {});
+      const player = usePlayerStore.getState();
+      const isCurrent = player.currentAsset?.id === asset.id;
+      // Editor-open workflow: whenever sample selection changes (arrow/click in table),
+      // auto-preview once in editor so navigation always has audible feedback.
+      const fresh = lastAutoPlayedIdRef.current !== asset.id;
+      lastAutoPlayedIdRef.current = asset.id;
+      if (isCurrent && player.isPlaying) {
+        // Carry on from here. A row clicked while the editor was open has
+        // not started anywhere yet, and the store holds where it was clicked.
+        const at = audioEngine.isPlayingPath(asset.path)
+          ? audioEngine.getCurrentTime()
+          : player.currentTime;
+        await editorEngine.play(at);
+      } else if (isCurrent && player.currentTime > 0) {
+        // Paused part way: hold the place.
+        await editorEngine.seek(player.currentTime);
+      } else if (fresh) {
+        player.play(asset);
+        await editorEngine.play(0);
+      } else if (audioEngine.isActive()) {
+        player.pause();
+        audioEngine.stop();
+      }
+      if (cancelled) return;
+      audioEngine.handOff();
+      ownerRef.current = asset.id;
+      // The transport may have been paused while the takeover was in flight.
+      if (!usePlayerStore.getState().isPlaying && editorEngine.playing) {
+        void editorEngine.pause();
+      }
+      mirror(asset.id);
+    })().catch(() => {});
     return () => {
+      cancelled = true;
+      // Before unloading: what the engine reports from here on is teardown,
+      // not the position the player should carry on from.
+      ownerRef.current = null;
       editorEngine.unload();
     };
-  }, [editorAssetId, asset, resetEditorStore, refreshSamples]);
+  }, [editorAssetId, asset, resetEditorStore, refreshSamples, mirror]);
 
   // The player bar's volume is the editor's volume too. On the desktop the
   // mixer already applies it to the editor's voice; this is what carries it
@@ -106,35 +151,26 @@ export function SampleEditor() {
   useEffect(() => {
     if (!asset || asset.id !== editorAssetId) return;
 
-    const unsub = editorEngine.subscribe(() => {
-      const state = usePlayerStore.getState();
-      // While the editor owns playback, the main audioEngine is stopped and no
-      // longer drives the shared player store's currentTime. Mirror the editor
-      // engine's time/duration into the store so the list row's WaveformViewer
-      // (which reads progress = currentTime / duration from the store) scrubs in
-      // sync with the editor instead of freezing.
-      if (state.currentAsset?.id === asset.id) {
-        if (editorEngine.duration > 0) state.setDuration(editorEngine.duration);
-        state.setCurrentTime(editorEngine.currentTime);
-      }
-      // Mirror the editor's transport into the store, both ways, so the
-      // player bar and the list row agree with what is actually sounding.
-      // The store no longer drives playback while the editor is open — it
-      // reports it.
-      if (state.currentAsset?.id === asset.id) {
-        if (!editorEngine.playing && state.isPlaying) state.pause();
-        else if (editorEngine.playing && !state.isPlaying) state.resume();
-      }
-    });
+    const unsub = editorEngine.subscribe(() => mirror(asset.id));
 
-    if (isPlaying && !editorEngine.playing) {
+    if (ownerRef.current !== asset.id) {
+      // Still loading: the browser's player is the one sounding.
+      if (!isPlaying && audioEngine.isPlayingPath(asset.path)) audioEngine.pause();
+    } else if (isPlaying && !editorEngine.playing) {
       editorEngine.play();
     } else if (!isPlaying && editorEngine.playing) {
       editorEngine.pause();
     }
 
     return unsub;
-  }, [isPlaying, asset, editorAssetId]);
+  }, [isPlaying, asset, editorAssetId, mirror]);
+
+  // A MIDI preview takes the output for itself; the editor must not carry on
+  // as though it were still sounding.
+  const currentType = usePlayerStore((s) => s.currentAsset?.type);
+  useEffect(() => {
+    if (currentType === "midi" && editorEngine.playing) editorEngine.pause();
+  }, [currentType]);
 
   // Keyboard: Esc to close, Space to toggle play, Delete to cut selected region
   useEffect(() => {

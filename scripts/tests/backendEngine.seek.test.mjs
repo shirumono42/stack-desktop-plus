@@ -229,6 +229,21 @@ test('switching tracks ignores late resolve or rejection from the previous track
   assert.equal(lastDuration, 8, 'stale track reply overwrote duration');
 });
 
+test('handing the output to the editor commands nothing and ignores the old voice', async () => {
+  const { engine, times, endedCount, first } = await engineAt(2.0);
+  const sent = ipc.calls.length;
+  engine.handOff();
+  // A stop sent here would silence the editor's voice as well.
+  assert.equal(ipc.calls.length, sent, 'handing off sent a command');
+  assert.equal(engine.isPlayingPath(PATH), false);
+  times.length = 0;
+  frame(2.1, true, seqOf(first));
+  ipc.emit('stack://audio-ended', { generation: 1, editor: false, seq: seqOf(first) });
+  assert.equal(engine.isActive(), false, 'a stale frame revived the voice');
+  assert.deepEqual(times, [], 'a stale frame moved the playhead');
+  assert.equal(endedCount(), 0, 'a stale end reached the transport');
+});
+
 test('an end event matching the current transport sequence still ends playback', async () => {
   const { engine, endedCount } = await engineAt(3.5);
   clickAt(engine, 1.0);
