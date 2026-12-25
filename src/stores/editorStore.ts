@@ -33,6 +33,12 @@ interface EditorStore {
   waveColor: string;
   waveStyle: WaveStyle;
   showBeatGrid: boolean;
+  /**
+   * How tall the waveform is drawn: 1 fills the editor with the loudest peak.
+   * Display only — the sound and the export are untouched.
+   */
+  heightScale: number;
+  setHeightScale: (h: number) => void;
   setZoom: (z: number) => void;
   setScroll: (s: number) => void;
   resetView: () => void;
@@ -47,6 +53,20 @@ interface EditorStore {
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 64;
+const MIN_HEIGHT = 0.25;
+const MAX_HEIGHT = 8;
+const HEIGHT_KEY = 'stack:editor:waveHeight';
+
+function clampHeight(h: number): number {
+  return Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, h));
+}
+function loadHeight(): number {
+  try {
+    const v = Number(localStorage.getItem(HEIGHT_KEY));
+    if (v > 0) return clampHeight(v);
+  } catch { /* noop */ }
+  return 1;
+}
 
 const COLOR_KEY = 'stack:editor:waveColor';
 const STYLE_KEY = 'stack:editor:waveStyle';
@@ -87,6 +107,12 @@ export const useEditorStore = create<EditorStore>((set) => ({
   waveColor: loadColor(),
   waveStyle: loadStyle(),
   showBeatGrid: loadShowGrid(),
+  heightScale: loadHeight(),
+  setHeightScale: (h) => {
+    const next = clampHeight(h);
+    try { localStorage.setItem(HEIGHT_KEY, String(next)); } catch { /* noop */ }
+    set({ heightScale: next });
+  },
   setZoom: (z) => set(() => ({ zoom: Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z)) })),
   setScroll: (s) => set(() => ({ scroll: Math.max(0, Math.min(1, s)) })),
   resetView: () => set({ zoom: 1, scroll: 0 }),
@@ -112,4 +138,4 @@ export const useEditorStore = create<EditorStore>((set) => ({
   reset: () => set({ zoom: 1, scroll: 0, cues: [] }),
 }));
 
-export { MIN_ZOOM, MAX_ZOOM };
+export { MIN_ZOOM, MAX_ZOOM, MIN_HEIGHT, MAX_HEIGHT };

@@ -41,6 +41,8 @@ export interface RenderParams {
   showBeatGrid: boolean;
   /** Theme-resolved colors so the canvas matches dark/light mode. */
   theme: ThemeColors;
+  /** Display-only vertical zoom; 1 fills the height with the loudest peak. */
+  heightScale?: number;
   // ── Live edit preview ──────────────────────────────────────────────────────
   /** Linear gain scalar (1 = unity). Scales the waveform height visually. */
   gain?: number;
@@ -63,6 +65,28 @@ const _filterCache: {
   lowCutHz: number;
   result: Float32Array | null;
 } = { samples: null, i0: -1, i1: -1, highCutHz: -1, lowCutHz: -1, result: null };
+
+// Peaks are read on every frame of the playhead; a long file is millions of
+// samples, so each buffer is scanned once.
+const _peakCache = new WeakMap<Float32Array, number>();
+
+/**
+ * The factor that makes the loudest sample reach full height, the same way the
+ * preview peaks are normalised. Without it the waveform shrank the moment the
+ * decoded samples replaced the preview. Near-silence is left as it is.
+ */
+export function fitScale(samples: Float32Array): number {
+  let peak = _peakCache.get(samples);
+  if (peak === undefined) {
+    peak = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const v = samples[i] < 0 ? -samples[i] : samples[i];
+      if (v > peak) peak = v;
+    }
+    _peakCache.set(samples, peak);
+  }
+  return peak > 0.001 ? 1 / peak : 1;
+}
 
 export function drawWaveform(p: RenderParams) {
   const { ctx, w, h, duration, windowStart, windowEnd } = p;
@@ -158,9 +182,9 @@ function drawSignal(p: RenderParams, mid: number) {
   // A positive pitch means the sample plays faster → time-compressed visually
   const pitchRatio = Math.pow(2, pitchSemitones / 12);
 
-  // halfH is the max pixel amplitude. Gain scales it; clamp so it never
-  // exceeds the canvas (with a small margin).
-  const baseHalfH    = h / 2 - 2;
+  // halfH is the max pixel amplitude. Gain scales it, and so does the display
+  // height; whatever goes past the canvas is clipped by it.
+  const baseHalfH    = (h / 2 - 2) * (p.heightScale ?? 1);
   const halfH        = Math.min(baseHalfH * 1.5, baseHalfH * gainScale);
 
   // Clip indicator: draw a subtle tint at the top/bottom when gain > 1.
@@ -173,6 +197,8 @@ function drawSignal(p: RenderParams, mid: number) {
 
   if (samples && duration > 0) {
     const total = samples.length;
+    // From the unfiltered samples, so that what a filter removes still shows.
+    const fit = fitScale(samples);
 
     // Apply pitch: compress/stretch the visible window along the sample axis.
     // A pitch ratio > 1 means the audio plays faster, so we see more samples
@@ -191,7 +217,7 @@ function drawSignal(p: RenderParams, mid: number) {
     // see what the filter is removing.
     if (ghostAlpha > 0.01) {
       drawSamples(ctx, samples, total, i0, i1, span, pxPerSample,
-        mid, baseHalfH, color, style, ghostAlpha * 0.6, 1);
+        mid, baseHalfH * fit, color, style, ghostAlpha * 0.6, 1);
     }
 
     // ── Filtered waveform ────────────────────────────────────────────────────
@@ -229,7 +255,7 @@ function drawSignal(p: RenderParams, mid: number) {
     }
 
     drawSamples(ctx, displaySamples, total, i0, i1, span, pxPerSample,
-      mid, halfH, color, style, 1, 0);
+      mid, halfH * fit, color, style, 1, 0);
     return;
   }
 

@@ -247,7 +247,7 @@ export function SampleEditor() {
             {currentTime.toFixed(2)}s / {duration.toFixed(2)}s
           </span>
           <span className="text-[10px] text-gray-600 hidden lg:inline">
-            {t("Click: seek · Shift-drag: loop · Del: cut region · Right-click: tools · ⌘/Ctrl-scroll: zoom")}
+            {t("Click: seek · Shift-drag: loop · Del: cut region · Right-click: tools · ⌘/Ctrl-scroll: zoom · Alt-scroll: height")}
           </span>
           <button
             onClick={closeEditor}

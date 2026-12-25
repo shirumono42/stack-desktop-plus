@@ -42,6 +42,8 @@ export function EditorWaveform({ samples, peaks, height, bpm = null, beatsPerBar
   const setWaveColor = useEditorStore((s) => s.setWaveColor);
   const setWaveStyle = useEditorStore((s) => s.setWaveStyle);
   const setShowBeatGrid = useEditorStore((s) => s.setShowBeatGrid);
+  const heightScale = useEditorStore((s) => s.heightScale);
+  const setHeightScale = useEditorStore((s) => s.setHeightScale);
   const addCue = useEditorStore((s) => s.addCue);
   const removeCue = useEditorStore((s) => s.removeCue);
 
@@ -90,6 +92,7 @@ export function EditorWaveform({ samples, peaks, height, bpm = null, beatsPerBar
       bpm, beatsPerBar, showBeatGrid,
       theme: themeColors,
       gain: volume,
+      heightScale,
       highCutHz,
       lowCutHz,
       pitchSemitones,
@@ -97,7 +100,7 @@ export function EditorWaveform({ samples, peaks, height, bpm = null, beatsPerBar
   }, [samples, peaks, size.w, size.h, windowStart, windowEnd, duration,
       currentTime, loopOn, loopStart, loopEnd, cues, waveColor, waveStyle,
       bpm, beatsPerBar, showBeatGrid, themeColors,
-      volume, highCutHz, lowCutHz, pitchSemitones]);
+      volume, highCutHz, lowCutHz, pitchSemitones, heightScale]);
 
   const zoomTo = (newZoom: number, atSec: number) => {
     const z = Math.max(1, Math.min(64, newZoom));
@@ -139,7 +142,9 @@ export function EditorWaveform({ samples, peaks, height, bpm = null, beatsPerBar
   };
 
   const onWheel = (e: React.WheelEvent) => {
-    if (e.ctrlKey || e.metaKey) {
+    if (e.altKey) {
+      setHeightScale(e.deltaY > 0 ? heightScale / 1.25 : heightScale * 1.25);
+    } else if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
       if (duration <= 0 || size.w <= 0) return;
       const rect = canvasRef.current!.getBoundingClientRect();

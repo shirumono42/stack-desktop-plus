@@ -1,7 +1,7 @@
 import { editorEngine } from "../../services/editorEngine";
 import { usePlayerStore } from "../../stores/playerStore";
 import { useEditorEngine } from "../../hooks/useEditorEngine";
-import { useEditorStore } from "../../stores/editorStore";
+import { useEditorStore, MAX_HEIGHT, MIN_HEIGHT } from "../../stores/editorStore";
 import { Knob } from "../ui/Knob";
 import { LevelMeter } from "./LevelMeter";
 import { BpmStepper } from "./BpmStepper";
@@ -27,9 +27,12 @@ export function EditorControls({ assetBpm, onDragExport, dragging }: Props) {
   const zoom = useEditorStore((z) => z.zoom);
   const setZoom = useEditorStore((z) => z.setZoom);
   const resetView = useEditorStore((z) => z.resetView);
+  const heightScale = useEditorStore((z) => z.heightScale);
+  const setHeightScale = useEditorStore((z) => z.setHeightScale);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-gray-700/60 bg-gray-900 px-4 py-2.5">
+    // A tight gap: a second row would come out of the waveform's height.
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-3 border-t border-gray-700/60 bg-gray-900 px-4 py-2.5">
       {/* ── Primary Playback Controls ── */}
       <div className="flex items-center gap-1">
         <IconButton
@@ -164,6 +167,39 @@ export function EditorControls({ assetBpm, onDragExport, dragging }: Props) {
         >
           {t("Fit")}
         </button>
+      </div>
+
+      <Divider />
+
+      {/* How tall the waveform is drawn. Display only: Gain is the knob that
+          changes the sound. */}
+      <div className="flex items-center gap-1">
+        <span className="mr-1 text-[10px] uppercase tracking-widest text-gray-500">
+          {t("Height")}
+        </span>
+        <IconButton
+          label={t("Shorter waveform")}
+          disabled={heightScale <= MIN_HEIGHT}
+          onClick={() => setHeightScale(heightScale / 1.25)}
+        >
+          <span className="text-base leading-none">−</span>
+        </IconButton>
+        <button
+          type="button"
+          onClick={() => setHeightScale(1)}
+          aria-label={t("Reset waveform height")}
+          title={t("Reset waveform height")}
+          className="mono w-12 rounded text-center text-xs text-gray-400 hover:bg-gray-800 hover:text-stack-white"
+        >
+          {Math.round(heightScale * 100)}%
+        </button>
+        <IconButton
+          label={t("Taller waveform")}
+          disabled={heightScale >= MAX_HEIGHT}
+          onClick={() => setHeightScale(heightScale * 1.25)}
+        >
+          <span className="text-base leading-none">+</span>
+        </IconButton>
       </div>
 
       <div className="ml-auto">

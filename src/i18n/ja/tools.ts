@@ -60,8 +60,12 @@ export const tools: Record<string, string> = {
   'Drag to resize · double-click to reset': 'ドラッグでサイズ変更 · ダブルクリックでリセット',
   'The editor only supports audio samples. Selected: {type}.':
     'エディターで開けるのはオーディオサンプルだけです。選択中：{type}',
-  'Click: seek · Shift-drag: loop · Del: cut region · Right-click: tools · ⌘/Ctrl-scroll: zoom':
-    'クリック：再生位置を移動 · Shift+ドラッグ：ループ · Del：範囲を削除 · 右クリック：ツール · ⌘/Ctrl+スクロール：ズーム',
+  'Click: seek · Shift-drag: loop · Del: cut region · Right-click: tools · ⌘/Ctrl-scroll: zoom · Alt-scroll: height':
+    'クリック：再生位置を移動 · Shift+ドラッグ：ループ · Del：範囲を削除 · 右クリック：ツール · ⌘/Ctrl+スクロール：ズーム · Alt+スクロール：波形の高さ',
+  Height: '高さ',
+  'Shorter waveform': '波形を低くする',
+  'Taller waveform': '波形を高くする',
+  'Reset waveform height': '波形の高さを元に戻す',
   'Close editor': 'エディターを閉じる',
   'Close (Esc)': '閉じる（Esc）',
   'Un-reverse': '逆再生を解除',
